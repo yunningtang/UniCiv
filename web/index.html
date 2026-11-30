@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UniCiv</title>
+<meta name="description" content="A Civilization-style world map of real universities, built only from open data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<div id="map" aria-label="World map of universities"></div>
+<div id="tooltip" class="tooltip" hidden></div>
+
+<header class="topbar">
+  <div class="brand">
+    <h1>UniCiv</h1>
+    <span class="brand-sub">The world's universities as civilizations</span>
+    <span id="fixture-badge" class="badge" hidden title="Synthetic development data, loaded with ?fixture=1">FIXTURE</span>
+  </div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search universities or civilizations" autocomplete="off" aria-label="Search">
+    <ul id="search-results" class="search-results" role="listbox" hidden></ul>
+  </div>
+  <nav class="actions">
+    <button id="btn-advisors" class="btn" title="Advisors">Advisors</button>
+    <button id="btn-explorer" class="btn" title="Explorer">Explorer</button>
+    <button id="btn-help" class="btn btn-round" title="Help and sources" aria-label="Help and sources">?</button>
+  </nav>
+</header>
+
+<aside id="left" class="panel panel-left">
+  <div class="left-head">
+    <label class="field-label" for="lens">Lens</label>
+    <select id="lens"></select>
+    <button id="left-toggle" class="btn btn-ghost only-mobile" aria-label="Show legend and timeline">More</button>
+  </div>
+  <div class="left-body">
+    <p id="lens-desc" class="muted small"></p>
+    <div id="legend" class="legend"></div>
+    <div class="timeline">
+      <div class="timeline-head">
+        <button id="play" class="btn btn-round" aria-label="Play timeline">&#9654;</button>
+        <div class="year-wrap"><span class="field-label">Year</span><span id="year-label" class="year">2026</span></div>
+        <span id="city-count" class="muted small"></span>
+      </div>
+      <input id="year" type="range" min="1088" max="2026" step="1" value="2026" aria-label="Timeline year">
+      <div class="timeline-ticks small muted"><span>1088</span><span>1500</span><span>1800</span><span>2026</span></div>
+    </div>
+    <label class="field-label" for="civ-select">Civilizations</label>
+    <select id="civ-select"><option value="">Pick a civilization…</option></select>
+  </div>
+</aside>
+
+<aside id="right" class="panel panel-right" hidden>
+  <button id="right-close" class="btn btn-ghost close" aria-label="Close panel">&times;</button>
+  <div id="right-body"></div>
+</aside>
+
+<section id="advisors" class="advisors" hidden aria-label="Advisors">
+  <div class="advisors-head"><h2>Advisors</h2><button id="advisors-close" class="btn btn-ghost" aria-label="Close advisors">&times;</button></div>
+  <div id="advisors-body"></div>
+</section>
+
+<section id="explorer" class="explorer" hidden aria-label="Explorer">
+  <div class="explorer-head">
+    <h2>Explorer</h2>
+    <label>X <select id="ex-x"></select></label>
+    <label class="check"><input type="checkbox" id="ex-logx"> log</label>
+    <label>Y <select id="ex-y"></select></label>
+    <label class="check"><input type="checkbox" id="ex-logy"> log</label>
+    <label class="check"><input type="checkbox" id="ex-visible" checked> only cities on the map</label>
+    <span id="ex-count" class="muted small"></span>
+    <button id="explorer-close" class="btn btn-ghost" aria-label="Close explorer">&times;</button>
+  </div>
+  <div class="explorer-body">
+    <div class="scatter-wrap"><canvas id="ex-canvas"></canvas></div>
+    <div class="table-wrap"><table id="ex-table"><thead></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<dialog id="help" class="help">
+  <div class="help-head"><h2>How UniCiv works</h2><button id="help-close" class="btn btn-ghost" aria-label="Close help">&times;</button></div>
+  <div id="help-body" class="help-body"></div>
+</dialog>
+
+<div id="loading" class="loading"><div class="loading-card"><h2>UniCiv</h2><p id="loading-msg">Surveying the known world…</p></div></div>
+</body>
+</html>

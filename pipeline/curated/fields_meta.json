@@ -1,0 +1,314 @@
+{
+  "11": {
+    "name": "Agricultural and Biological Sciences",
+    "domain": "Life Sciences",
+    "district": "Experimental Farm",
+    "icon": "🌾",
+    "color": [
+      150,
+      215,
+      70
+    ],
+    "source": "https://openalex.org/fields/11"
+  },
+  "12": {
+    "name": "Arts and Humanities",
+    "domain": "Social Sciences",
+    "district": "Theater Square",
+    "icon": "🎭",
+    "color": [
+      215,
+      135,
+      255
+    ],
+    "source": "https://openalex.org/fields/12"
+  },
+  "13": {
+    "name": "Biochemistry, Genetics and Molecular Biology",
+    "domain": "Life Sciences",
+    "district": "Genome Institute",
+    "icon": "🧬",
+    "color": [
+      70,
+      220,
+      120
+    ],
+    "source": "https://openalex.org/fields/13"
+  },
+  "14": {
+    "name": "Business, Management and Accounting",
+    "domain": "Social Sciences",
+    "district": "Commercial Hub",
+    "icon": "💼",
+    "color": [
+      235,
+      220,
+      140
+    ],
+    "source": "https://openalex.org/fields/14"
+  },
+  "15": {
+    "name": "Chemical Engineering",
+    "domain": "Physical Sciences",
+    "district": "Refinery",
+    "icon": "⚗",
+    "color": [
+      130,
+      235,
+      215
+    ],
+    "source": "https://openalex.org/fields/15"
+  },
+  "16": {
+    "name": "Chemistry",
+    "domain": "Physical Sciences",
+    "district": "Alchemy Lab",
+    "icon": "🧪",
+    "color": [
+      50,
+      225,
+      225
+    ],
+    "source": "https://openalex.org/fields/16"
+  },
+  "17": {
+    "name": "Computer Science",
+    "domain": "Physical Sciences",
+    "district": "Compute Campus",
+    "icon": "⌨",
+    "color": [
+      60,
+      200,
+      255
+    ],
+    "source": "https://openalex.org/fields/17"
+  },
+  "18": {
+    "name": "Decision Sciences",
+    "domain": "Social Sciences",
+    "district": "War Room",
+    "icon": "♟",
+    "color": [
+      200,
+      155,
+      105
+    ],
+    "source": "https://openalex.org/fields/18"
+  },
+  "19": {
+    "name": "Earth and Planetary Sciences",
+    "domain": "Physical Sciences",
+    "district": "Geological Survey",
+    "icon": "⛰",
+    "color": [
+      145,
+      115,
+      245
+    ],
+    "source": "https://openalex.org/fields/19"
+  },
+  "20": {
+    "name": "Economics, Econometrics and Finance",
+    "domain": "Social Sciences",
+    "district": "Exchange",
+    "icon": "💰",
+    "color": [
+      255,
+      160,
+      30
+    ],
+    "source": "https://openalex.org/fields/20"
+  },
+  "21": {
+    "name": "Energy",
+    "domain": "Physical Sciences",
+    "district": "Power Plant",
+    "icon": "⚡",
+    "color": [
+      150,
+      225,
+      255
+    ],
+    "source": "https://openalex.org/fields/21"
+  },
+  "22": {
+    "name": "Engineering",
+    "domain": "Physical Sciences",
+    "district": "Engineering Works",
+    "icon": "⚙",
+    "color": [
+      80,
+      120,
+      230
+    ],
+    "source": "https://openalex.org/fields/22"
+  },
+  "23": {
+    "name": "Environmental Science",
+    "domain": "Physical Sciences",
+    "district": "Ecology Station",
+    "icon": "🌿",
+    "color": [
+      40,
+      175,
+      175
+    ],
+    "source": "https://openalex.org/fields/23"
+  },
+  "24": {
+    "name": "Immunology and Microbiology",
+    "domain": "Life Sciences",
+    "district": "Pathogen Lab",
+    "icon": "🦠",
+    "color": [
+      195,
+      240,
+      130
+    ],
+    "source": "https://openalex.org/fields/24"
+  },
+  "25": {
+    "name": "Materials Science",
+    "domain": "Physical Sciences",
+    "district": "Foundry",
+    "icon": "🔩",
+    "color": [
+      150,
+      180,
+      205
+    ],
+    "source": "https://openalex.org/fields/25"
+  },
+  "26": {
+    "name": "Mathematics",
+    "domain": "Physical Sciences",
+    "district": "Academy of Numbers",
+    "icon": "∑",
+    "color": [
+      175,
+      185,
+      255
+    ],
+    "source": "https://openalex.org/fields/26"
+  },
+  "27": {
+    "name": "Medicine",
+    "domain": "Health Sciences",
+    "district": "Teaching Hospital",
+    "icon": "⚕",
+    "color": [
+      255,
+      85,
+      85
+    ],
+    "source": "https://openalex.org/fields/27"
+  },
+  "28": {
+    "name": "Neuroscience",
+    "domain": "Life Sciences",
+    "district": "Brain Institute",
+    "icon": "🧠",
+    "color": [
+      40,
+      170,
+      90
+    ],
+    "source": "https://openalex.org/fields/28"
+  },
+  "29": {
+    "name": "Nursing",
+    "domain": "Health Sciences",
+    "district": "Infirmary",
+    "icon": "✚",
+    "color": [
+      255,
+      150,
+      165
+    ],
+    "source": "https://openalex.org/fields/29"
+  },
+  "30": {
+    "name": "Pharmacology, Toxicology and Pharmaceutics",
+    "domain": "Life Sciences",
+    "district": "Apothecary",
+    "icon": "💊",
+    "color": [
+      215,
+      230,
+      50
+    ],
+    "source": "https://openalex.org/fields/30"
+  },
+  "31": {
+    "name": "Physics and Astronomy",
+    "domain": "Physical Sciences",
+    "district": "Observatory",
+    "icon": "🔭",
+    "color": [
+      110,
+      150,
+      255
+    ],
+    "source": "https://openalex.org/fields/31"
+  },
+  "32": {
+    "name": "Psychology",
+    "domain": "Social Sciences",
+    "district": "Mind Clinic",
+    "icon": "💭",
+    "color": [
+      255,
+      130,
+      225
+    ],
+    "source": "https://openalex.org/fields/32"
+  },
+  "33": {
+    "name": "Social Sciences",
+    "domain": "Social Sciences",
+    "district": "Forum",
+    "icon": "🏛",
+    "color": [
+      255,
+      200,
+      55
+    ],
+    "source": "https://openalex.org/fields/33"
+  },
+  "34": {
+    "name": "Veterinary",
+    "domain": "Health Sciences",
+    "district": "Veterinary Stables",
+    "icon": "🐾",
+    "color": [
+      255,
+      125,
+      75
+    ],
+    "source": "https://openalex.org/fields/34"
+  },
+  "35": {
+    "name": "Dentistry",
+    "domain": "Health Sciences",
+    "district": "Dental Clinic",
+    "icon": "🦷",
+    "color": [
+      255,
+      205,
+      215
+    ],
+    "source": "https://openalex.org/fields/35"
+  },
+  "36": {
+    "name": "Health Professions",
+    "domain": "Health Sciences",
+    "district": "Allied Health College",
+    "icon": "🩺",
+    "color": [
+      235,
+      60,
+      135
+    ],
+    "source": "https://openalex.org/fields/36"
+  }
+}

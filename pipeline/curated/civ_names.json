@@ -1,0 +1,874 @@
+{
+  "AD": {
+    "civ": "Andorran",
+    "source": "https://www.wikidata.org/wiki/Q228#P1549"
+  },
+  "AE": {
+    "civ": "Emirati",
+    "source": "https://www.wikidata.org/wiki/Q878#P1549"
+  },
+  "AF": {
+    "civ": "Afghan",
+    "source": "https://www.wikidata.org/wiki/Q889#P1549"
+  },
+  "AG": {
+    "civ": "Antiguan",
+    "source": "https://www.wikidata.org/wiki/Q781#P1549"
+  },
+  "AL": {
+    "civ": "Albanian",
+    "source": "https://www.wikidata.org/wiki/Q222#P1549"
+  },
+  "AM": {
+    "civ": "Armenian",
+    "source": "https://www.wikidata.org/wiki/Q399#P1549"
+  },
+  "AO": {
+    "civ": "Angolan",
+    "source": "https://www.wikidata.org/wiki/Q916#P1549"
+  },
+  "AR": {
+    "civ": "Argentine",
+    "source": "https://www.wikidata.org/wiki/Q414#P1549"
+  },
+  "AS": {
+    "civ": "American Samoan",
+    "source": "https://www.wikidata.org/wiki/Q16641#P1549"
+  },
+  "AT": {
+    "civ": "Austrian",
+    "source": "https://www.wikidata.org/wiki/Q40#P1549"
+  },
+  "AU": {
+    "civ": "Australian",
+    "source": "https://www.wikidata.org/wiki/Q408#P1549"
+  },
+  "AW": {
+    "civ": "Aruban",
+    "source": "https://www.wikidata.org/wiki/Q21203#P1549"
+  },
+  "AZ": {
+    "civ": "Azerbaijani",
+    "source": "https://www.wikidata.org/wiki/Q227#P1549"
+  },
+  "BA": {
+    "civ": "Bosnian",
+    "source": "https://www.wikidata.org/wiki/Q225#P1549"
+  },
+  "BB": {
+    "civ": "Barbadian",
+    "source": "https://www.wikidata.org/wiki/Q244#P1549"
+  },
+  "BD": {
+    "civ": "Bangladeshi",
+    "source": "https://www.wikidata.org/wiki/Q902#P1549"
+  },
+  "BE": {
+    "civ": "Belgian",
+    "source": "https://www.wikidata.org/wiki/Q31#P1549"
+  },
+  "BF": {
+    "civ": "Burkinabe",
+    "source": "https://www.wikidata.org/wiki/Q965#P1549"
+  },
+  "BG": {
+    "civ": "Bulgarian",
+    "source": "https://www.wikidata.org/wiki/Q219#P1549"
+  },
+  "BH": {
+    "civ": "Bahraini",
+    "source": "https://www.wikidata.org/wiki/Q398#P1549"
+  },
+  "BI": {
+    "civ": "Burundian",
+    "source": "https://www.wikidata.org/wiki/Q967#P1549"
+  },
+  "BJ": {
+    "civ": "Beninese",
+    "source": "https://www.wikidata.org/wiki/Q962#P1549"
+  },
+  "BM": {
+    "civ": "Bermudan",
+    "source": "https://www.wikidata.org/wiki/Q23635#P1549"
+  },
+  "BN": {
+    "civ": "Brunei Darussalam",
+    "source": "https://api.worldbank.org/v2/country/BN?format=json",
+    "fallback": "country name (no English P1549 demonym on Wikidata)"
+  },
+  "BO": {
+    "civ": "Bolivian",
+    "source": "https://www.wikidata.org/wiki/Q750#P1549"
+  },
+  "BR": {
+    "civ": "Brazilian",
+    "source": "https://www.wikidata.org/wiki/Q155#P1549"
+  },
+  "BS": {
+    "civ": "Bahamian",
+    "source": "https://www.wikidata.org/wiki/Q778#P1549"
+  },
+  "BT": {
+    "civ": "Bhutanese",
+    "source": "https://www.wikidata.org/wiki/Q917#P1549"
+  },
+  "BW": {
+    "civ": "Botswanan",
+    "source": "https://www.wikidata.org/wiki/Q963#P1549"
+  },
+  "BY": {
+    "civ": "Belarusian",
+    "source": "https://www.wikidata.org/wiki/Q184#P1549"
+  },
+  "BZ": {
+    "civ": "Belizean",
+    "source": "https://www.wikidata.org/wiki/Q242#P1549"
+  },
+  "CA": {
+    "civ": "Canadian",
+    "source": "https://www.wikidata.org/wiki/Q16#P1549"
+  },
+  "CD": {
+    "civ": "Congolese",
+    "source": "https://www.wikidata.org/wiki/Q974#P1549"
+  },
+  "CF": {
+    "civ": "Central African",
+    "source": "https://www.wikidata.org/wiki/Q929#P1549"
+  },
+  "CG": {
+    "civ": "Congolese",
+    "source": "https://www.wikidata.org/wiki/Q971#P1549"
+  },
+  "CH": {
+    "civ": "Swiss",
+    "source": "https://www.wikidata.org/wiki/Q39#P1549"
+  },
+  "CI": {
+    "civ": "Ivoirian",
+    "source": "https://www.wikidata.org/wiki/Q1008#P1549"
+  },
+  "CL": {
+    "civ": "Chilean",
+    "source": "https://www.wikidata.org/wiki/Q298#P1549"
+  },
+  "CM": {
+    "civ": "Cameroonian",
+    "source": "https://www.wikidata.org/wiki/Q1009#P1549"
+  },
+  "CN": {
+    "civ": "Chinese",
+    "source": "https://www.wikidata.org/wiki/Q148#P1549"
+  },
+  "CO": {
+    "civ": "Colombian",
+    "source": "https://www.wikidata.org/wiki/Q739#P1549"
+  },
+  "CR": {
+    "civ": "Costa Rican",
+    "source": "https://www.wikidata.org/wiki/Q800#P1549"
+  },
+  "CU": {
+    "civ": "Cuban",
+    "source": "https://www.wikidata.org/wiki/Q241#P1549"
+  },
+  "CV": {
+    "civ": "Cabo Verdean",
+    "source": "https://www.wikidata.org/wiki/Q1011#P1549"
+  },
+  "CW": {
+    "civ": "Curaçaoan",
+    "source": "https://www.wikidata.org/wiki/Q25279#P1549"
+  },
+  "CY": {
+    "civ": "Cypriot",
+    "source": "https://www.wikidata.org/wiki/Q229#P1549"
+  },
+  "CZ": {
+    "civ": "Czech",
+    "source": "https://www.wikidata.org/wiki/Q213#P1549"
+  },
+  "DE": {
+    "civ": "German",
+    "source": "https://www.wikidata.org/wiki/Q183#P1549"
+  },
+  "DJ": {
+    "civ": "Djiboutian",
+    "source": "https://www.wikidata.org/wiki/Q977#P1549"
+  },
+  "DK": {
+    "civ": "Danish",
+    "source": "https://www.wikidata.org/wiki/Q35#P1549"
+  },
+  "DM": {
+    "civ": "Dominican",
+    "source": "https://www.wikidata.org/wiki/Q784#P1549"
+  },
+  "DO": {
+    "civ": "Dominican",
+    "source": "https://www.wikidata.org/wiki/Q786#P1549"
+  },
+  "DZ": {
+    "civ": "Algerian",
+    "source": "https://www.wikidata.org/wiki/Q262#P1549"
+  },
+  "EC": {
+    "civ": "Ecuadoran",
+    "source": "https://www.wikidata.org/wiki/Q736#P1549"
+  },
+  "EE": {
+    "civ": "Estonian",
+    "source": "https://www.wikidata.org/wiki/Q191#P1549"
+  },
+  "EG": {
+    "civ": "Egyptian",
+    "source": "https://www.wikidata.org/wiki/Q79#P1549"
+  },
+  "ER": {
+    "civ": "Eritrean",
+    "source": "https://www.wikidata.org/wiki/Q986#P1549"
+  },
+  "ES": {
+    "civ": "Spanish",
+    "source": "https://www.wikidata.org/wiki/Q29#P1549"
+  },
+  "ET": {
+    "civ": "Ethiopian",
+    "source": "https://www.wikidata.org/wiki/Q115#P1549"
+  },
+  "FI": {
+    "civ": "Finnish",
+    "source": "https://www.wikidata.org/wiki/Q33#P1549"
+  },
+  "FJ": {
+    "civ": "Fijian",
+    "source": "https://www.wikidata.org/wiki/Q712#P1549"
+  },
+  "FM": {
+    "civ": "Micronesian",
+    "source": "https://www.wikidata.org/wiki/Q702#P1549"
+  },
+  "FO": {
+    "civ": "Faroese",
+    "source": "https://www.wikidata.org/wiki/Q4628#P1549"
+  },
+  "FR": {
+    "civ": "French",
+    "source": "https://www.wikidata.org/wiki/Q142#P1549"
+  },
+  "GA": {
+    "civ": "Gabonese",
+    "source": "https://www.wikidata.org/wiki/Q1000#P1549"
+  },
+  "GB": {
+    "civ": "British",
+    "source": "https://www.wikidata.org/wiki/Q145#P1549"
+  },
+  "GD": {
+    "civ": "Grenadian",
+    "source": "https://www.wikidata.org/wiki/Q769#P1549"
+  },
+  "GE": {
+    "civ": "Georgian",
+    "source": "https://www.wikidata.org/wiki/Q230#P1549"
+  },
+  "GH": {
+    "civ": "Ghanaian",
+    "source": "https://www.wikidata.org/wiki/Q117#P1549"
+  },
+  "GI": {
+    "civ": "Gibraltarian",
+    "source": "https://www.wikidata.org/wiki/Q1410#P1549"
+  },
+  "GL": {
+    "civ": "Greenlandic",
+    "source": "https://www.wikidata.org/wiki/Q223#P1549"
+  },
+  "GM": {
+    "civ": "Gambian",
+    "source": "https://www.wikidata.org/wiki/Q1005#P1549"
+  },
+  "GN": {
+    "civ": "Guinean",
+    "source": "https://www.wikidata.org/wiki/Q1006#P1549"
+  },
+  "GQ": {
+    "civ": "Equatorial Guinean",
+    "source": "https://www.wikidata.org/wiki/Q983#P1549"
+  },
+  "GR": {
+    "civ": "Greek",
+    "source": "https://www.wikidata.org/wiki/Q41#P1549"
+  },
+  "GT": {
+    "civ": "Guatemalan",
+    "source": "https://www.wikidata.org/wiki/Q774#P1549"
+  },
+  "GU": {
+    "civ": "Guamanian",
+    "source": "https://www.wikidata.org/wiki/Q16635#P1549"
+  },
+  "GW": {
+    "civ": "Guinea-Bissauan",
+    "source": "https://www.wikidata.org/wiki/Q1007#P1549"
+  },
+  "GY": {
+    "civ": "Guyanese",
+    "source": "https://www.wikidata.org/wiki/Q734#P1549"
+  },
+  "HK": {
+    "civ": "Hong Kong",
+    "source": "https://www.wikidata.org/wiki/Q8646#P1549"
+  },
+  "HN": {
+    "civ": "Honduran",
+    "source": "https://www.wikidata.org/wiki/Q783#P1549"
+  },
+  "HR": {
+    "civ": "Croatian",
+    "source": "https://www.wikidata.org/wiki/Q224#P1549"
+  },
+  "HT": {
+    "civ": "Haitian",
+    "source": "https://www.wikidata.org/wiki/Q790#P1549"
+  },
+  "HU": {
+    "civ": "Hungarian",
+    "source": "https://www.wikidata.org/wiki/Q28#P1549"
+  },
+  "ID": {
+    "civ": "Indonesian",
+    "source": "https://www.wikidata.org/wiki/Q252#P1549"
+  },
+  "IE": {
+    "civ": "Irish",
+    "source": "https://www.wikidata.org/wiki/Q27#P1549"
+  },
+  "IL": {
+    "civ": "Israeli",
+    "source": "https://www.wikidata.org/wiki/Q801#P1549"
+  },
+  "IM": {
+    "civ": "Manx",
+    "source": "https://www.wikidata.org/wiki/Q9676#P1549"
+  },
+  "IN": {
+    "civ": "Indian",
+    "source": "https://www.wikidata.org/wiki/Q668#P1549"
+  },
+  "IQ": {
+    "civ": "Iraqi",
+    "source": "https://www.wikidata.org/wiki/Q796#P1549"
+  },
+  "IR": {
+    "civ": "Iranian",
+    "source": "https://www.wikidata.org/wiki/Q794#P1549"
+  },
+  "IS": {
+    "civ": "Icelandic",
+    "source": "https://www.wikidata.org/wiki/Q189#P1549"
+  },
+  "IT": {
+    "civ": "Italian",
+    "source": "https://www.wikidata.org/wiki/Q38#P1549"
+  },
+  "JG": {
+    "civ": "Channel Islands",
+    "source": "https://api.worldbank.org/v2/country/JG?format=json",
+    "fallback": "country name (no English P1549 demonym on Wikidata)"
+  },
+  "JM": {
+    "civ": "Jamaican",
+    "source": "https://www.wikidata.org/wiki/Q766#P1549"
+  },
+  "JO": {
+    "civ": "Jordanian",
+    "source": "https://www.wikidata.org/wiki/Q810#P1549"
+  },
+  "JP": {
+    "civ": "Japanese",
+    "source": "https://www.wikidata.org/wiki/Q17#P1549"
+  },
+  "KE": {
+    "civ": "Kenyan",
+    "source": "https://www.wikidata.org/wiki/Q114#P1549"
+  },
+  "KG": {
+    "civ": "Kyrgyzstani",
+    "source": "https://www.wikidata.org/wiki/Q813#P1549"
+  },
+  "KH": {
+    "civ": "Cambodian",
+    "source": "https://www.wikidata.org/wiki/Q424#P1549"
+  },
+  "KI": {
+    "civ": "I-Kiribati",
+    "source": "https://www.wikidata.org/wiki/Q710#P1549"
+  },
+  "KM": {
+    "civ": "Comoran",
+    "source": "https://www.wikidata.org/wiki/Q970#P1549"
+  },
+  "KN": {
+    "civ": "Kittitian",
+    "source": "https://www.wikidata.org/wiki/Q763#P1549"
+  },
+  "KP": {
+    "civ": "North Korean",
+    "source": "https://www.wikidata.org/wiki/Q423#P1549"
+  },
+  "KR": {
+    "civ": "South Korean",
+    "source": "https://www.wikidata.org/wiki/Q884#P1549"
+  },
+  "KW": {
+    "civ": "Kuwaiti",
+    "source": "https://www.wikidata.org/wiki/Q817#P1549"
+  },
+  "KY": {
+    "civ": "Caymanian",
+    "source": "https://www.wikidata.org/wiki/Q5785#P1549"
+  },
+  "KZ": {
+    "civ": "Kazakhstani",
+    "source": "https://www.wikidata.org/wiki/Q232#P1549"
+  },
+  "LA": {
+    "civ": "Lao",
+    "source": "https://www.wikidata.org/wiki/Q819#P1549"
+  },
+  "LB": {
+    "civ": "Lebanese",
+    "source": "https://www.wikidata.org/wiki/Q822#P1549"
+  },
+  "LC": {
+    "civ": "Saint Lucian",
+    "source": "https://www.wikidata.org/wiki/Q760#P1549"
+  },
+  "LI": {
+    "civ": "Liechtensteiner",
+    "source": "https://www.wikidata.org/wiki/Q347#P1549"
+  },
+  "LK": {
+    "civ": "Sri Lankan",
+    "source": "https://www.wikidata.org/wiki/Q854#P1549"
+  },
+  "LR": {
+    "civ": "Liberian",
+    "source": "https://www.wikidata.org/wiki/Q1014#P1549"
+  },
+  "LS": {
+    "civ": "Basotho",
+    "source": "https://www.wikidata.org/wiki/Q1013#P1549"
+  },
+  "LT": {
+    "civ": "Lithuanian",
+    "source": "https://www.wikidata.org/wiki/Q37#P1549"
+  },
+  "LU": {
+    "civ": "Luxembourgian",
+    "source": "https://www.wikidata.org/wiki/Q32#P1549"
+  },
+  "LV": {
+    "civ": "Latvian",
+    "source": "https://www.wikidata.org/wiki/Q211#P1549"
+  },
+  "LY": {
+    "civ": "Libyan",
+    "source": "https://www.wikidata.org/wiki/Q1016#P1549"
+  },
+  "MA": {
+    "civ": "Moroccan",
+    "source": "https://www.wikidata.org/wiki/Q1028#P1549"
+  },
+  "MC": {
+    "civ": "Monacan",
+    "source": "https://www.wikidata.org/wiki/Q235#P1549"
+  },
+  "MD": {
+    "civ": "Moldovan",
+    "source": "https://www.wikidata.org/wiki/Q217#P1549"
+  },
+  "ME": {
+    "civ": "Montenegrin",
+    "source": "https://www.wikidata.org/wiki/Q236#P1549"
+  },
+  "MF": {
+    "civ": "Saint-Martinois",
+    "source": "https://www.wikidata.org/wiki/Q126125#P1549"
+  },
+  "MG": {
+    "civ": "Malagasy",
+    "source": "https://www.wikidata.org/wiki/Q1019#P1549"
+  },
+  "MH": {
+    "civ": "Marshallese",
+    "source": "https://www.wikidata.org/wiki/Q709#P1549"
+  },
+  "MK": {
+    "civ": "Macedonian",
+    "source": "https://www.wikidata.org/wiki/Q221#P1549"
+  },
+  "ML": {
+    "civ": "Malian",
+    "source": "https://www.wikidata.org/wiki/Q912#P1549"
+  },
+  "MM": {
+    "civ": "Burmese",
+    "source": "https://www.wikidata.org/wiki/Q836#P1549"
+  },
+  "MN": {
+    "civ": "Mongolian",
+    "source": "https://www.wikidata.org/wiki/Q711#P1549"
+  },
+  "MO": {
+    "civ": "Macanese",
+    "source": "https://www.wikidata.org/wiki/Q14773#P1549"
+  },
+  "MP": {
+    "civ": "Northern Marianan",
+    "source": "https://www.wikidata.org/wiki/Q16644#P1549"
+  },
+  "MR": {
+    "civ": "Mauritanian",
+    "source": "https://www.wikidata.org/wiki/Q1025#P1549"
+  },
+  "MT": {
+    "civ": "Maltese",
+    "source": "https://www.wikidata.org/wiki/Q233#P1549"
+  },
+  "MU": {
+    "civ": "Mauritian",
+    "source": "https://www.wikidata.org/wiki/Q1027#P1549"
+  },
+  "MV": {
+    "civ": "Maldivian",
+    "source": "https://www.wikidata.org/wiki/Q826#P1549"
+  },
+  "MW": {
+    "civ": "Malawian",
+    "source": "https://www.wikidata.org/wiki/Q1020#P1549"
+  },
+  "MX": {
+    "civ": "Mexican",
+    "source": "https://www.wikidata.org/wiki/Q96#P1549"
+  },
+  "MY": {
+    "civ": "Malaysian",
+    "source": "https://www.wikidata.org/wiki/Q833#P1549"
+  },
+  "MZ": {
+    "civ": "Mozambican",
+    "source": "https://www.wikidata.org/wiki/Q1029#P1549"
+  },
+  "NA": {
+    "civ": "Namibian",
+    "source": "https://www.wikidata.org/wiki/Q1030#P1549"
+  },
+  "NC": {
+    "civ": "New Caledonian",
+    "source": "https://www.wikidata.org/wiki/Q33788#P1549"
+  },
+  "NE": {
+    "civ": "Nigerien",
+    "source": "https://www.wikidata.org/wiki/Q1032#P1549"
+  },
+  "NG": {
+    "civ": "Nigerian",
+    "source": "https://www.wikidata.org/wiki/Q1033#P1549"
+  },
+  "NI": {
+    "civ": "Nicaraguan",
+    "source": "https://www.wikidata.org/wiki/Q811#P1549"
+  },
+  "NL": {
+    "civ": "Dutch",
+    "source": "https://www.wikidata.org/wiki/Q29999#P1549"
+  },
+  "NO": {
+    "civ": "Norwegian",
+    "source": "https://www.wikidata.org/wiki/Q20#P1549"
+  },
+  "NP": {
+    "civ": "Nepalese",
+    "source": "https://www.wikidata.org/wiki/Q837#P1549"
+  },
+  "NR": {
+    "civ": "Nauruan",
+    "source": "https://www.wikidata.org/wiki/Q697#P1549"
+  },
+  "NZ": {
+    "civ": "New Zealand",
+    "source": "https://www.wikidata.org/wiki/Q664#P1549"
+  },
+  "OM": {
+    "civ": "Omani",
+    "source": "https://www.wikidata.org/wiki/Q842#P1549"
+  },
+  "PA": {
+    "civ": "Panamanian",
+    "source": "https://www.wikidata.org/wiki/Q804#P1549"
+  },
+  "PE": {
+    "civ": "Peruvian",
+    "source": "https://www.wikidata.org/wiki/Q419#P1549"
+  },
+  "PF": {
+    "civ": "French Polynesian",
+    "source": "https://www.wikidata.org/wiki/Q30971#P1549"
+  },
+  "PG": {
+    "civ": "Papua New Guinean",
+    "source": "https://www.wikidata.org/wiki/Q691#P1549"
+  },
+  "PH": {
+    "civ": "Philippine",
+    "source": "https://www.wikidata.org/wiki/Q928#P1549"
+  },
+  "PK": {
+    "civ": "Pakistani",
+    "source": "https://www.wikidata.org/wiki/Q843#P1549"
+  },
+  "PL": {
+    "civ": "Polish",
+    "source": "https://www.wikidata.org/wiki/Q36#P1549"
+  },
+  "PR": {
+    "civ": "Puerto Rican",
+    "source": "https://www.wikidata.org/wiki/Q1183#P1549"
+  },
+  "PS": {
+    "civ": "Palestinian",
+    "source": "https://www.wikidata.org/wiki/Q219060#P1549"
+  },
+  "PT": {
+    "civ": "Portuguese",
+    "source": "https://www.wikidata.org/wiki/Q45#P1549"
+  },
+  "PW": {
+    "civ": "Palauan",
+    "source": "https://www.wikidata.org/wiki/Q695#P1549"
+  },
+  "PY": {
+    "civ": "Paraguayan",
+    "source": "https://www.wikidata.org/wiki/Q733#P1549"
+  },
+  "QA": {
+    "civ": "Qatari",
+    "source": "https://www.wikidata.org/wiki/Q846#P1549"
+  },
+  "RO": {
+    "civ": "Romanian",
+    "source": "https://www.wikidata.org/wiki/Q218#P1549"
+  },
+  "RS": {
+    "civ": "Serbian",
+    "source": "https://www.wikidata.org/wiki/Q403#P1549"
+  },
+  "RU": {
+    "civ": "Russian",
+    "source": "https://www.wikidata.org/wiki/Q159#P1549"
+  },
+  "RW": {
+    "civ": "Rwandan",
+    "source": "https://www.wikidata.org/wiki/Q1037#P1549"
+  },
+  "SA": {
+    "civ": "Saudi Arabian",
+    "source": "https://www.wikidata.org/wiki/Q851#P1549"
+  },
+  "SB": {
+    "civ": "Solomon Islands",
+    "source": "https://www.wikidata.org/wiki/Q685#P1549"
+  },
+  "SC": {
+    "civ": "Seychellois",
+    "source": "https://www.wikidata.org/wiki/Q1042#P1549"
+  },
+  "SD": {
+    "civ": "Sudanese",
+    "source": "https://www.wikidata.org/wiki/Q1049#P1549"
+  },
+  "SE": {
+    "civ": "Swedish",
+    "source": "https://www.wikidata.org/wiki/Q34#P1549"
+  },
+  "SG": {
+    "civ": "Singaporean",
+    "source": "https://www.wikidata.org/wiki/Q334#P1549"
+  },
+  "SI": {
+    "civ": "Slovenian",
+    "source": "https://www.wikidata.org/wiki/Q215#P1549"
+  },
+  "SK": {
+    "civ": "Slovak",
+    "source": "https://www.wikidata.org/wiki/Q214#P1549"
+  },
+  "SL": {
+    "civ": "Sierra Leonean",
+    "source": "https://www.wikidata.org/wiki/Q1044#P1549"
+  },
+  "SM": {
+    "civ": "Sammarinese",
+    "source": "https://www.wikidata.org/wiki/Q238#P1549"
+  },
+  "SN": {
+    "civ": "Senegalese",
+    "source": "https://www.wikidata.org/wiki/Q1041#P1549"
+  },
+  "SO": {
+    "civ": "Somalian",
+    "source": "https://www.wikidata.org/wiki/Q1045#P1549"
+  },
+  "SR": {
+    "civ": "Surinamese",
+    "source": "https://www.wikidata.org/wiki/Q730#P1549"
+  },
+  "SS": {
+    "civ": "South Sudanese",
+    "source": "https://www.wikidata.org/wiki/Q958#P1549"
+  },
+  "ST": {
+    "civ": "Sao Tomean",
+    "source": "https://www.wikidata.org/wiki/Q1039#P1549"
+  },
+  "SV": {
+    "civ": "Salvadoran",
+    "source": "https://www.wikidata.org/wiki/Q792#P1549"
+  },
+  "SX": {
+    "civ": "St. Maartener",
+    "source": "https://www.wikidata.org/wiki/Q26273#P1549"
+  },
+  "SY": {
+    "civ": "Syrian",
+    "source": "https://www.wikidata.org/wiki/Q858#P1549"
+  },
+  "SZ": {
+    "civ": "Swazi",
+    "source": "https://www.wikidata.org/wiki/Q1050#P1549"
+  },
+  "TC": {
+    "civ": "Turks and Caicos Islander",
+    "source": "https://www.wikidata.org/wiki/Q18221#P1549"
+  },
+  "TD": {
+    "civ": "Chadian",
+    "source": "https://www.wikidata.org/wiki/Q657#P1549"
+  },
+  "TG": {
+    "civ": "Togolese",
+    "source": "https://www.wikidata.org/wiki/Q945#P1549"
+  },
+  "TH": {
+    "civ": "Thai",
+    "source": "https://www.wikidata.org/wiki/Q869#P1549"
+  },
+  "TJ": {
+    "civ": "Tajikistani",
+    "source": "https://www.wikidata.org/wiki/Q863#P1549"
+  },
+  "TL": {
+    "civ": "East Timorese",
+    "source": "https://www.wikidata.org/wiki/Q574#P1549"
+  },
+  "TM": {
+    "civ": "Turkmenistani",
+    "source": "https://www.wikidata.org/wiki/Q874#P1549"
+  },
+  "TN": {
+    "civ": "Tunisian",
+    "source": "https://www.wikidata.org/wiki/Q948#P1549"
+  },
+  "TO": {
+    "civ": "Tongan",
+    "source": "https://www.wikidata.org/wiki/Q678#P1549"
+  },
+  "TR": {
+    "civ": "Turkish",
+    "source": "https://www.wikidata.org/wiki/Q43#P1549"
+  },
+  "TT": {
+    "civ": "Trinidadian",
+    "source": "https://www.wikidata.org/wiki/Q754#P1549"
+  },
+  "TV": {
+    "civ": "Tuvaluan",
+    "source": "https://www.wikidata.org/wiki/Q672#P1549"
+  },
+  "TZ": {
+    "civ": "Tanzanian",
+    "source": "https://www.wikidata.org/wiki/Q924#P1549"
+  },
+  "UA": {
+    "civ": "Ukrainian",
+    "source": "https://www.wikidata.org/wiki/Q212#P1549"
+  },
+  "UG": {
+    "civ": "Ugandan",
+    "source": "https://www.wikidata.org/wiki/Q1036#P1549"
+  },
+  "US": {
+    "civ": "American",
+    "source": "https://www.wikidata.org/wiki/Q30#P1549"
+  },
+  "UY": {
+    "civ": "Uruguayan",
+    "source": "https://www.wikidata.org/wiki/Q77#P1549"
+  },
+  "UZ": {
+    "civ": "Uzbekistani",
+    "source": "https://www.wikidata.org/wiki/Q265#P1549"
+  },
+  "VC": {
+    "civ": "Saint Vincentian",
+    "source": "https://www.wikidata.org/wiki/Q757#P1549"
+  },
+  "VE": {
+    "civ": "Venezuelan",
+    "source": "https://www.wikidata.org/wiki/Q717#P1549"
+  },
+  "VG": {
+    "civ": "British Virgin Islands",
+    "source": "https://api.worldbank.org/v2/country/VG?format=json",
+    "fallback": "country name (no English P1549 demonym on Wikidata)"
+  },
+  "VI": {
+    "civ": "Virgin Islands (U.S.)",
+    "source": "https://api.worldbank.org/v2/country/VI?format=json",
+    "fallback": "country name (no English P1549 demonym on Wikidata)"
+  },
+  "VN": {
+    "civ": "Vietnamese",
+    "source": "https://www.wikidata.org/wiki/Q881#P1549"
+  },
+  "VU": {
+    "civ": "Vanuatuan",
+    "source": "https://www.wikidata.org/wiki/Q686#P1549"
+  },
+  "WS": {
+    "civ": "Samoan",
+    "source": "https://www.wikidata.org/wiki/Q683#P1549"
+  },
+  "XK": {
+    "civ": "Kosovan",
+    "source": "https://www.wikidata.org/wiki/Q1246#P1549"
+  },
+  "YE": {
+    "civ": "Yemeni",
+    "source": "https://www.wikidata.org/wiki/Q805#P1549"
+  },
+  "ZA": {
+    "civ": "South African",
+    "source": "https://www.wikidata.org/wiki/Q258#P1549"
+  },
+  "ZM": {
+    "civ": "Zambian",
+    "source": "https://www.wikidata.org/wiki/Q953#P1549"
+  },
+  "ZW": {
+    "civ": "Zimbabwean",
+    "source": "https://www.wikidata.org/wiki/Q954#P1549"
+  }
+}

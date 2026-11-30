@@ -1,0 +1,696 @@
+{
+  "ivy": {
+    "name": "Ivy League",
+    "country": "US",
+    "source": "https://ivyleague.com/",
+    "verified": false,
+    "checked_against": "https://en.wikipedia.org/wiki/Ivy_League",
+    "note": "official member page not machine-readable here; list checked against https://en.wikipedia.org/wiki/Ivy_League",
+    "members": [
+      {
+        "name": "Brown University",
+        "ror": "05gq02987",
+        "country": "US"
+      },
+      {
+        "name": "Columbia University",
+        "ror": "00hj8s172",
+        "country": "US"
+      },
+      {
+        "name": "Cornell University",
+        "ror": "05bnh6r87",
+        "country": "US"
+      },
+      {
+        "name": "Dartmouth College",
+        "ror": "049s0rh22",
+        "country": "US"
+      },
+      {
+        "name": "Harvard University",
+        "ror": "03vek6s52",
+        "country": "US"
+      },
+      {
+        "name": "University of Pennsylvania",
+        "ror": "00b30xv10",
+        "country": "US"
+      },
+      {
+        "name": "Princeton University",
+        "ror": "00hx57361",
+        "country": "US"
+      },
+      {
+        "name": "Yale University",
+        "ror": "03v76x132",
+        "country": "US"
+      }
+    ]
+  },
+  "russell": {
+    "name": "Russell Group",
+    "country": "GB",
+    "source": "https://russellgroup.ac.uk/about/our-universities/",
+    "verified": true,
+    "checked_against": "https://russellgroup.ac.uk/about/our-universities/",
+    "members": [
+      {
+        "name": "University of Birmingham",
+        "ror": "03angcq70",
+        "country": "GB"
+      },
+      {
+        "name": "University of Bristol",
+        "ror": "0524sp257",
+        "country": "GB"
+      },
+      {
+        "name": "University of Cambridge",
+        "ror": "013meh722",
+        "country": "GB"
+      },
+      {
+        "name": "Cardiff University",
+        "ror": "03kk7td41",
+        "country": "GB"
+      },
+      {
+        "name": "Durham University",
+        "ror": "01v29qb04",
+        "country": "GB"
+      },
+      {
+        "name": "University of Edinburgh",
+        "ror": "01nrxwf90",
+        "country": "GB"
+      },
+      {
+        "name": "University of Exeter",
+        "ror": "03yghzc09",
+        "country": "GB"
+      },
+      {
+        "name": "University of Glasgow",
+        "ror": "00vtgdb53",
+        "country": "GB"
+      },
+      {
+        "name": "Imperial College London",
+        "ror": "041kmwe10",
+        "country": "GB"
+      },
+      {
+        "name": "King's College London",
+        "ror": "0220mzb33",
+        "country": "GB"
+      },
+      {
+        "name": "University of Leeds",
+        "ror": "024mrxd33",
+        "country": "GB"
+      },
+      {
+        "name": "University of Liverpool",
+        "ror": "04xs57h96",
+        "country": "GB"
+      },
+      {
+        "name": "London School of Economics",
+        "ror": "0090zs177",
+        "country": "GB"
+      },
+      {
+        "name": "University of Manchester",
+        "ror": "027m9bs27",
+        "country": "GB"
+      },
+      {
+        "name": "Newcastle University",
+        "ror": "01kj2bm70",
+        "country": "GB"
+      },
+      {
+        "name": "University of Nottingham",
+        "ror": "01ee9ar58",
+        "country": "GB"
+      },
+      {
+        "name": "University of Oxford",
+        "ror": "052gg0110",
+        "country": "GB"
+      },
+      {
+        "name": "Queen Mary University of London",
+        "ror": "026zzn846",
+        "country": "GB"
+      },
+      {
+        "name": "Queen's University Belfast",
+        "ror": "00hswnk62",
+        "country": "GB"
+      },
+      {
+        "name": "University of Sheffield",
+        "ror": "05krs5044",
+        "country": "GB"
+      },
+      {
+        "name": "University of Southampton",
+        "ror": "01ryk1543",
+        "country": "GB"
+      },
+      {
+        "name": "University College London",
+        "ror": "02jx3x895",
+        "country": "GB"
+      },
+      {
+        "name": "University of Warwick",
+        "ror": "01a77tt86",
+        "country": "GB"
+      },
+      {
+        "name": "University of York",
+        "ror": "04m01e293",
+        "country": "GB"
+      }
+    ]
+  },
+  "c9": {
+    "name": "C9 League",
+    "country": "CN",
+    "source": "https://en.wikipedia.org/wiki/C9_League",
+    "verified": false,
+    "checked_against": "https://en.wikipedia.org/wiki/C9_League",
+    "note": "official member page not machine-readable here; list checked against https://en.wikipedia.org/wiki/C9_League",
+    "members": [
+      {
+        "name": "Peking University",
+        "ror": "02v51f717",
+        "country": "CN"
+      },
+      {
+        "name": "Tsinghua University",
+        "ror": "03cve4549",
+        "country": "CN"
+      },
+      {
+        "name": "Fudan University",
+        "ror": "013q1eq08",
+        "country": "CN"
+      },
+      {
+        "name": "Shanghai Jiao Tong University",
+        "ror": "0220qvk04",
+        "country": "CN"
+      },
+      {
+        "name": "Nanjing University",
+        "ror": "01rxvg760",
+        "country": "CN"
+      },
+      {
+        "name": "Zhejiang University",
+        "ror": "00a2xv884",
+        "country": "CN"
+      },
+      {
+        "name": "University of Science and Technology of China",
+        "ror": "04c4dkn09",
+        "country": "CN"
+      },
+      {
+        "name": "Harbin Institute of Technology",
+        "ror": "01yqg2h08",
+        "country": "CN"
+      },
+      {
+        "name": "Xi'an Jiaotong University",
+        "ror": "017zhmm22",
+        "country": "CN"
+      }
+    ]
+  },
+  "go8": {
+    "name": "Group of Eight",
+    "country": "AU",
+    "source": "https://go8.edu.au/about/members",
+    "verified": true,
+    "checked_against": "https://go8.edu.au/about/members",
+    "members": [
+      {
+        "name": "The Australian National University",
+        "ror": "019wvm592",
+        "country": "AU"
+      },
+      {
+        "name": "Monash University",
+        "ror": "02bfwt286",
+        "country": "AU"
+      },
+      {
+        "name": "UNSW Sydney",
+        "ror": "03r8z3t63",
+        "country": "AU"
+      },
+      {
+        "name": "Adelaide University",
+        "ror": "028g18b61",
+        "country": "AU"
+      },
+      {
+        "name": "The University of Melbourne",
+        "ror": "01ej9dk98",
+        "country": "AU"
+      },
+      {
+        "name": "The University of Queensland",
+        "ror": "00rqy9422",
+        "country": "AU"
+      },
+      {
+        "name": "The University of Sydney",
+        "ror": "0384j8v12",
+        "country": "AU"
+      },
+      {
+        "name": "The University of Western Australia",
+        "ror": "047272k79",
+        "country": "AU"
+      }
+    ]
+  },
+  "u15": {
+    "name": "U15 Group of Canadian Research Universities",
+    "country": "CA",
+    "source": "https://u15.ca/our-members/",
+    "verified": true,
+    "checked_against": "https://u15.ca/our-members/",
+    "members": [
+      {
+        "name": "University of Alberta",
+        "ror": "0160cpw27",
+        "country": "CA"
+      },
+      {
+        "name": "University of British Columbia",
+        "ror": "03rmrcq20",
+        "country": "CA"
+      },
+      {
+        "name": "University of Calgary",
+        "ror": "03yjb2x39",
+        "country": "CA"
+      },
+      {
+        "name": "Dalhousie University",
+        "ror": "01e6qks80",
+        "country": "CA"
+      },
+      {
+        "name": "Université Laval",
+        "ror": "04sjchr03",
+        "country": "CA"
+      },
+      {
+        "name": "University of Manitoba",
+        "ror": "02gfys938",
+        "country": "CA"
+      },
+      {
+        "name": "McGill University",
+        "ror": "01pxwe438",
+        "country": "CA"
+      },
+      {
+        "name": "McMaster University",
+        "ror": "02fa3aq29",
+        "country": "CA"
+      },
+      {
+        "name": "Université de Montréal",
+        "ror": "0161xgx34",
+        "country": "CA"
+      },
+      {
+        "name": "University of Ottawa",
+        "ror": "03c4mmv16",
+        "country": "CA"
+      },
+      {
+        "name": "Queen's University",
+        "ror": "02y72wh86",
+        "country": "CA"
+      },
+      {
+        "name": "University of Saskatchewan",
+        "ror": "010x8gc63",
+        "country": "CA"
+      },
+      {
+        "name": "University of Toronto",
+        "ror": "03dbr7087",
+        "country": "CA"
+      },
+      {
+        "name": "University of Waterloo",
+        "ror": "01aff2v68",
+        "country": "CA"
+      },
+      {
+        "name": "Western University",
+        "ror": "02grkyz14",
+        "country": "CA"
+      }
+    ]
+  },
+  "leru": {
+    "name": "League of European Research Universities",
+    "country": "EU",
+    "source": "https://www.leru.org/members",
+    "verified": true,
+    "checked_against": "https://www.leru.org/members",
+    "members": [
+      {
+        "name": "University of Amsterdam",
+        "ror": "04dkp9463",
+        "country": "NL"
+      },
+      {
+        "name": "Universitat de Barcelona",
+        "ror": "021018s57",
+        "country": "ES"
+      },
+      {
+        "name": "University of Cambridge",
+        "ror": "013meh722",
+        "country": "GB"
+      },
+      {
+        "name": "University of Copenhagen",
+        "ror": "035b05819",
+        "country": "DK"
+      },
+      {
+        "name": "Trinity College Dublin",
+        "ror": "02tyrky19",
+        "country": "IE"
+      },
+      {
+        "name": "University of Edinburgh",
+        "ror": "01nrxwf90",
+        "country": "GB"
+      },
+      {
+        "name": "University of Freiburg",
+        "ror": "0245cg223",
+        "country": "DE"
+      },
+      {
+        "name": "Université de Genève",
+        "ror": "01swzsf04",
+        "country": "CH"
+      },
+      {
+        "name": "Universität Heidelberg",
+        "ror": "038t36y30",
+        "country": "DE"
+      },
+      {
+        "name": "University of Helsinki",
+        "ror": "040af2s02",
+        "country": "FI"
+      },
+      {
+        "name": "Universiteit Leiden",
+        "ror": "027bh9e22",
+        "country": "NL"
+      },
+      {
+        "name": "KU Leuven",
+        "ror": "05f950310",
+        "country": "BE"
+      },
+      {
+        "name": "Imperial College London",
+        "ror": "041kmwe10",
+        "country": "GB"
+      },
+      {
+        "name": "University College London",
+        "ror": "02jx3x895",
+        "country": "GB"
+      },
+      {
+        "name": "Lund University",
+        "ror": "012a77v79",
+        "country": "SE"
+      },
+      {
+        "name": "University of Milan",
+        "ror": "00wjc7c48",
+        "country": "IT"
+      },
+      {
+        "name": "Ludwig-Maximilians-Universität München",
+        "ror": "05591te55",
+        "country": "DE"
+      },
+      {
+        "name": "University of Oxford",
+        "ror": "052gg0110",
+        "country": "GB"
+      },
+      {
+        "name": "Université Paris-Saclay",
+        "ror": "03xjwb503",
+        "country": "FR"
+      },
+      {
+        "name": "Sorbonne University",
+        "ror": "02en5vm52",
+        "country": "FR"
+      },
+      {
+        "name": "University of Strasbourg",
+        "ror": "00pg6eq24",
+        "country": "FR"
+      },
+      {
+        "name": "Utrecht University",
+        "ror": "04pp8hn57",
+        "country": "NL"
+      },
+      {
+        "name": "ETH Zurich",
+        "ror": "05a28rw58",
+        "country": "CH"
+      },
+      {
+        "name": "University of Zurich",
+        "ror": "02crff812",
+        "country": "CH"
+      }
+    ]
+  },
+  "bigten": {
+    "name": "Big Ten Conference",
+    "country": "US",
+    "source": "https://bigten.org/",
+    "verified": false,
+    "checked_against": "https://en.wikipedia.org/wiki/Big_Ten_Conference",
+    "note": "official member page not machine-readable here; list checked against https://en.wikipedia.org/wiki/Big_Ten_Conference",
+    "members": [
+      {
+        "name": "University of Illinois Urbana-Champaign",
+        "ror": "047426m28",
+        "country": "US"
+      },
+      {
+        "name": "Indiana University Bloomington",
+        "ror": "02k40bc56",
+        "country": "US"
+      },
+      {
+        "name": "University of Iowa",
+        "ror": "036jqmy94",
+        "country": "US"
+      },
+      {
+        "name": "University of Maryland, College Park",
+        "ror": "047s2c258",
+        "country": "US"
+      },
+      {
+        "name": "University of Michigan",
+        "ror": "00jmfr291",
+        "country": "US"
+      },
+      {
+        "name": "Michigan State University",
+        "ror": "05hs6h993",
+        "country": "US"
+      },
+      {
+        "name": "University of Minnesota",
+        "ror": "017zqws13",
+        "country": "US"
+      },
+      {
+        "name": "University of Nebraska-Lincoln",
+        "ror": "043mer456",
+        "country": "US"
+      },
+      {
+        "name": "Northwestern University",
+        "ror": "000e0be47",
+        "country": "US"
+      },
+      {
+        "name": "Ohio State University",
+        "ror": "00rs6vg23",
+        "country": "US"
+      },
+      {
+        "name": "University of Oregon",
+        "ror": "0293rh119",
+        "country": "US"
+      },
+      {
+        "name": "Pennsylvania State University",
+        "ror": "04p491231",
+        "country": "US"
+      },
+      {
+        "name": "Purdue University West Lafayette",
+        "ror": "02dqehb95",
+        "country": "US"
+      },
+      {
+        "name": "Rutgers University-New Brunswick",
+        "ror": "05vt9qd57",
+        "country": "US"
+      },
+      {
+        "name": "University of California, Los Angeles",
+        "ror": "046rm7j60",
+        "country": "US"
+      },
+      {
+        "name": "University of Southern California",
+        "ror": "03taz7m60",
+        "country": "US"
+      },
+      {
+        "name": "University of Washington",
+        "ror": "00cvxb145",
+        "country": "US"
+      },
+      {
+        "name": "University of Wisconsin-Madison",
+        "ror": "01y2jtd41",
+        "country": "US"
+      }
+    ]
+  },
+  "idea": {
+    "name": "IDEA League",
+    "country": "EU",
+    "source": "https://idealeague.org/about/",
+    "verified": true,
+    "checked_against": "https://idealeague.org/about/",
+    "members": [
+      {
+        "name": "TU Delft",
+        "ror": "02e2c7k09",
+        "country": "NL"
+      },
+      {
+        "name": "ETH Zurich",
+        "ror": "05a28rw58",
+        "country": "CH"
+      },
+      {
+        "name": "RWTH Aachen",
+        "ror": "04xfq0f34",
+        "country": "DE"
+      },
+      {
+        "name": "Chalmers University of Technology",
+        "ror": "040wg7k59",
+        "country": "SE"
+      },
+      {
+        "name": "Politecnico di Milano",
+        "ror": "01nffqt88",
+        "country": "IT"
+      }
+    ]
+  },
+  "ru11": {
+    "name": "RU11",
+    "country": "JP",
+    "source": "https://www.ru11.jp/eng/",
+    "verified": true,
+    "checked_against": "https://www.ru11.jp/eng/",
+    "members": [
+      {
+        "name": "Hokkaido University",
+        "ror": "02e16g702",
+        "country": "JP"
+      },
+      {
+        "name": "Tohoku University",
+        "ror": "01dq60k83",
+        "country": "JP"
+      },
+      {
+        "name": "University of Tsukuba",
+        "ror": "02956yf07",
+        "country": "JP"
+      },
+      {
+        "name": "University of Tokyo",
+        "ror": "057zh3y96",
+        "country": "JP"
+      },
+      {
+        "name": "Waseda University",
+        "ror": "00ntfnx83",
+        "country": "JP"
+      },
+      {
+        "name": "Keio University",
+        "ror": "02kn6nx58",
+        "country": "JP"
+      },
+      {
+        "name": "Institute of Science Tokyo",
+        "ror": "05dqf9946",
+        "country": "JP"
+      },
+      {
+        "name": "Nagoya University",
+        "ror": "04chrp450",
+        "country": "JP"
+      },
+      {
+        "name": "Kyoto University",
+        "ror": "02kpeqv85",
+        "country": "JP"
+      },
+      {
+        "name": "Osaka University",
+        "ror": "035t8zc32",
+        "country": "JP"
+      },
+      {
+        "name": "Kyushu University",
+        "ror": "00p4k0j84",
+        "country": "JP"
+      }
+    ]
+  }
+}
