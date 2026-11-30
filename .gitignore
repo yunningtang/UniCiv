@@ -3,3 +3,5 @@ data/raw/
 data/interim/
 __pycache__/
 *.pyc
+web/dev/.cache/
+.claude/
