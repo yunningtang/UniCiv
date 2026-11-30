@@ -1,82 +1,95 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UniCiv</title>
-<meta name="description" content="A Civilization-style world map of real universities, built only from open data.">
+<title>UniCiv · 大学文明</title>
+<meta name="description" content="UniCiv：用开放数据绘制的《文明》风格世界大学地图。A Civilization-style world map of real universities, built only from open data.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 <script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </head>
 <body>
-<div id="map" aria-label="World map of universities"></div>
+<div id="map" data-i18n-aria="map.aria"></div>
 <div id="tooltip" class="tooltip" hidden></div>
 
 <header class="topbar">
   <div class="brand">
     <h1>UniCiv</h1>
-    <span class="brand-sub">The world's universities as civilizations</span>
-    <span id="fixture-badge" class="badge" hidden title="Synthetic development data, loaded with ?fixture=1">FIXTURE</span>
+    <span class="brand-sub" data-i18n="brand.sub"></span>
+    <span id="fixture-badge" class="badge" hidden data-i18n="fixture.badge" data-i18n-title="fixture.title"></span>
   </div>
+  <nav class="views" id="views-nav">
+    <button class="btn view-btn active" data-view="map" data-i18n="nav.map"></button>
+    <button class="btn view-btn" data-view="people" data-i18n="nav.people"></button>
+    <button class="btn view-btn" data-view="wonders" data-i18n="nav.wonders"></button>
+    <button class="btn view-btn" data-view="alliances" data-i18n="nav.alliances"></button>
+    <button id="btn-explorer" class="btn" data-i18n="nav.explorer"></button>
+    <button id="btn-advisors" class="btn" data-i18n="nav.advisors"></button>
+  </nav>
   <div class="search">
-    <input id="search" type="search" placeholder="Search universities or civilizations" autocomplete="off" aria-label="Search">
+    <input id="search" type="search" autocomplete="off" data-i18n-ph="search.ph" data-i18n-aria="search.ph">
     <ul id="search-results" class="search-results" role="listbox" hidden></ul>
   </div>
-  <nav class="actions">
-    <button id="btn-advisors" class="btn" title="Advisors">Advisors</button>
-    <button id="btn-explorer" class="btn" title="Explorer">Explorer</button>
-    <button id="btn-help" class="btn btn-round" title="Help and sources" aria-label="Help and sources">?</button>
-  </nav>
+  <div class="actions">
+    <button id="btn-lang" class="btn btn-lang" data-i18n-title="nav.lang"><span data-l="zh">中</span><span class="sep">/</span><span data-l="en">EN</span></button>
+    <button id="btn-help" class="btn btn-round" data-i18n-title="nav.help">?</button>
+  </div>
 </header>
 
 <aside id="left" class="panel panel-left">
   <div class="left-head">
-    <label class="field-label" for="lens">Lens</label>
+    <label class="field-label" for="lens" data-i18n="left.lens"></label>
     <select id="lens"></select>
-    <button id="left-toggle" class="btn btn-ghost only-mobile" aria-label="Show legend and timeline">More</button>
+    <button id="left-toggle" class="btn btn-ghost only-mobile" data-i18n="left.more" data-i18n-aria="left.moreAria"></button>
   </div>
+  <div id="group-chip" class="group-chip" hidden><span id="group-chip-text"></span><button id="group-clear" class="btn btn-ghost" data-i18n-title="v.alliances.clear">&times;</button></div>
   <div class="left-body">
     <p id="lens-desc" class="muted small"></p>
     <div id="legend" class="legend"></div>
     <div class="timeline">
       <div class="timeline-head">
-        <button id="play" class="btn btn-round" aria-label="Play timeline">&#9654;</button>
-        <div class="year-wrap"><span class="field-label">Year</span><span id="year-label" class="year">2026</span></div>
+        <button id="play" class="btn btn-round" data-i18n-aria="play">&#9654;</button>
+        <div class="year-wrap"><span class="field-label" data-i18n="left.year"></span><span id="year-label" class="year">2026</span></div>
         <span id="city-count" class="muted small"></span>
       </div>
-      <input id="year" type="range" min="1088" max="2026" step="1" value="2026" aria-label="Timeline year">
+      <input id="year" type="range" min="1088" max="2026" step="1" value="2026" data-i18n-aria="timeline.aria">
       <div class="timeline-ticks small muted"><span>1088</span><span>1500</span><span>1800</span><span>2026</span></div>
     </div>
-    <label class="field-label" for="civ-select">Civilizations</label>
-    <select id="civ-select"><option value="">Pick a civilization…</option></select>
+    <label class="field-label" for="civ-select" data-i18n="left.civs"></label>
+    <select id="civ-select"></select>
   </div>
 </aside>
 
+<section id="view" class="panel view-panel" hidden>
+  <div class="view-head"><h2 id="view-title"></h2><button id="view-close" class="btn btn-ghost close-x" data-i18n-title="v.close">&times;</button></div>
+  <div id="view-body" class="view-body"></div>
+</section>
+
 <aside id="right" class="panel panel-right" hidden>
-  <button id="right-close" class="btn btn-ghost close" aria-label="Close panel">&times;</button>
+  <button id="right-close" class="btn btn-ghost close" data-i18n-title="close">&times;</button>
   <div id="right-body"></div>
 </aside>
 
-<section id="advisors" class="advisors" hidden aria-label="Advisors">
-  <div class="advisors-head"><h2>Advisors</h2><button id="advisors-close" class="btn btn-ghost" aria-label="Close advisors">&times;</button></div>
+<section id="advisors" class="advisors" hidden>
+  <div class="advisors-head"><h2 data-i18n="adv.title"></h2><button id="advisors-close" class="btn btn-ghost" data-i18n-title="close">&times;</button></div>
   <div id="advisors-body"></div>
 </section>
 
-<section id="explorer" class="explorer" hidden aria-label="Explorer">
+<section id="explorer" class="explorer" hidden>
   <div class="explorer-head">
-    <h2>Explorer</h2>
+    <h2 data-i18n="ex.title"></h2>
     <label>X <select id="ex-x"></select></label>
-    <label class="check"><input type="checkbox" id="ex-logx"> log</label>
+    <label class="check"><input type="checkbox" id="ex-logx"> <span data-i18n="ex.log"></span></label>
     <label>Y <select id="ex-y"></select></label>
-    <label class="check"><input type="checkbox" id="ex-logy"> log</label>
-    <label class="check"><input type="checkbox" id="ex-visible" checked> only cities on the map</label>
+    <label class="check"><input type="checkbox" id="ex-logy"> <span data-i18n="ex.log"></span></label>
+    <label class="check"><input type="checkbox" id="ex-visible" checked> <span data-i18n="ex.visible"></span></label>
     <span id="ex-count" class="muted small"></span>
-    <button id="explorer-close" class="btn btn-ghost" aria-label="Close explorer">&times;</button>
+    <button id="explorer-close" class="btn btn-ghost" data-i18n-title="close">&times;</button>
   </div>
   <div class="explorer-body">
     <div class="scatter-wrap"><canvas id="ex-canvas"></canvas></div>
@@ -85,10 +98,10 @@
 </section>
 
 <dialog id="help" class="help">
-  <div class="help-head"><h2>How UniCiv works</h2><button id="help-close" class="btn btn-ghost" aria-label="Close help">&times;</button></div>
+  <div class="help-head"><h2 data-i18n="h.title"></h2><button id="help-close" class="btn btn-ghost" data-i18n-title="close">&times;</button></div>
   <div id="help-body" class="help-body"></div>
 </dialog>
 
-<div id="loading" class="loading"><div class="loading-card"><h2>UniCiv</h2><p id="loading-msg">Surveying the known world…</p></div></div>
+<div id="loading" class="loading"><div class="loading-card"><h2>UniCiv</h2><p id="loading-msg">正在勘测已知世界… · Surveying the known world…</p></div></div>
 </body>
 </html>

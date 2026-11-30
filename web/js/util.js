@@ -1,4 +1,5 @@
-// Small shared helpers: DOM, formatting, color tokens read from CSS custom properties.
+// Small shared helpers: DOM, formatting (language-aware), names, color tokens read from CSS custom properties.
+import { lang, pick, t } from './i18n.js';
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +11,13 @@ export function esc(s) {
 export function fmtNum(n, digits = 1) {
   if (n == null || Number.isNaN(n)) return '—';
   const a = Math.abs(n);
+  if (lang === 'zh') {
+    if (a >= 1e12) return (n / 1e12).toFixed(digits) + '万亿';
+    if (a >= 1e8) return (n / 1e8).toFixed(a >= 1e10 ? 0 : digits) + '亿';
+    if (a >= 1e4) return (n / 1e4).toFixed(a >= 1e6 ? 0 : digits) + '万';
+    if (Number.isInteger(n)) return n.toLocaleString('zh-CN');
+    return n.toFixed(a < 10 ? 2 : 1);
+  }
   if (a >= 1e12) return (n / 1e12).toFixed(digits) + 'T';
   if (a >= 1e9) return (n / 1e9).toFixed(digits) + 'B';
   if (a >= 1e6) return (n / 1e6).toFixed(digits) + 'M';
@@ -18,13 +26,35 @@ export function fmtNum(n, digits = 1) {
   return n.toFixed(a < 10 ? 2 : 1);
 }
 export const fmtPct = (x, d = 0) => (x == null ? '—' : (x * 100).toFixed(d) + '%');
-export const fmtUsd = (x) => (x == null ? '—' : '$' + fmtNum(x));
+export const fmtUsd = (x) => (x == null ? '—' : lang === 'zh' ? fmtNum(x) + ' 美元' : '$' + fmtNum(x));
+export const fmtInt = (n) => (n == null ? '—' : Math.round(n).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US'));
 
 export function ordinal(n) {
+  if (lang === 'zh') return '第 ' + n;
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
+
+// ---- names in the current language ----
+/** University display name. */
+export const uname = (u) => (u ? pick(u, 'name') || u.name || u.id : '');
+/** The other-language name, for a subtitle (null when equal / missing). */
+export const unameAlt = (u) => {
+  if (!u) return null;
+  const alt = lang === 'zh' ? u.name : u.name_zh;
+  return alt && alt !== uname(u) ? alt : null;
+};
+/** Country display name. */
+export const cname = (c, iso = '') => (c ? pick(c, 'name') || iso : iso);
+/** "中华文明" / "Chinese civilization". */
+export function civName(c, iso = '') {
+  if (!c) return iso;
+  if (lang === 'zh') return (c.civ_zh || c.name_zh || c.civ || c.name || iso) + (c.civ_zh || c.name_zh ? '文明' : ' 文明');
+  return t('civ.of', { name: c.civ || c.name || iso });
+}
+/** Bare civ adjective/name ("中华" / "Chinese"). */
+export const civShort = (c, iso = '') => (c ? (lang === 'zh' ? c.civ_zh || c.name_zh || c.civ || c.name : c.civ || c.name) || iso : iso);
 
 const tokenCache = new Map();
 export function cssVar(name) {
@@ -79,17 +109,20 @@ export const ICONS = {
   culture: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 1v10.2a2.6 2.6 0 1 1-1.4-2.3V4.3L6.4 5.4v7.4A2.6 2.6 0 1 1 5 10.5V2.6z"/></svg>',
   faith: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0.8l1.6 4.4 4.7.2-3.7 2.9 1.3 4.5L8 10.2l-3.9 2.6 1.3-4.5L1.7 5.4l4.7-.2z"/></svg>',
 };
-export const YIELDS = [
-  ['science', 'Science', 'log-scaled citations (OpenAlex cited_by_count)'],
-  ['production', 'Production', 'log-scaled works (OpenAlex works_count)'],
-  ['gold', 'Gold', 'log-scaled endowment in USD (Wikidata P6589), 0 if unknown'],
-  ['food', 'Food', 'log-scaled students (Wikidata P2196), 0 if unknown'],
-  ['culture', 'Culture', 'years since founding (capped) plus an Arts & Humanities / Social Sciences share bonus'],
-  ['faith', 'Faith', '8 if a religious affiliation is recorded (Wikidata P140), else 0'],
-];
+export const YIELD_KEYS = ['science', 'production', 'gold', 'food', 'culture', 'faith'];
+let yieldRuleSrc = { en: {}, zh: {} };
+/** meta.rules.yields / meta.rules_zh.yields override the built-in rule texts when present. */
+export function setYieldRules(meta) {
+  yieldRuleSrc = { en: meta?.rules?.yields || {}, zh: meta?.rules_zh?.yields || {} };
+}
+export const yieldName = (k) => t('y.' + k);
+export function yieldRule(k) {
+  if (lang === 'zh') return (typeof yieldRuleSrc.zh[k] === 'string' && yieldRuleSrc.zh[k]) || t('yr.' + k);
+  return (typeof yieldRuleSrc.en[k] === 'string' && yieldRuleSrc.en[k]) || t('yr.' + k);
+}
 
 export function yieldChips(y) {
   if (!y) return '';
-  return '<div class="chips">' + YIELDS.map(([k, label, rule]) =>
-    `<span class="chip y-${k}" title="${esc(label)}: ${esc(rule)}">${ICONS[k]}<b>${y[k] ?? 0}</b></span>`).join('') + '</div>';
+  return '<div class="chips">' + YIELD_KEYS.map((k) =>
+    `<span class="chip y-${k}" tabindex="0" data-tip="${esc(yieldName(k) + ': ' + yieldRule(k))}" title="${esc(yieldName(k))}: ${esc(yieldRule(k))}">${ICONS[k]}<span class="chip-name">${esc(yieldName(k))}</span><b>${y[k] ?? 0}</b></span>`).join('') + '</div>';
 }

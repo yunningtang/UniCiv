@@ -2,7 +2,7 @@
 // land/coast sets, territory candidates, cached H3 edges for border drawing, rankings.
 
 const REQUIRED = ['universities', 'countries', 'grid'];
-const OPTIONAL = { fields: {}, alliances: {}, wonders: {}, meta: {} };
+const OPTIONAL = { fields: {}, alliances: {}, wonders: {}, meta: {}, people: null };
 
 export function dataBase() {
   const p = new URLSearchParams(location.search);
@@ -13,7 +13,9 @@ export function dataBase() {
 export async function loadAll(onMsg = () => {}) {
   const { fixture, base } = dataBase();
   const raw = {};
-  const names = [...REQUIRED, ...Object.keys(OPTIONAL)];
+  // people.json only exists in v2 builds (universities then carry laureate_ids); it is fetched after the
+  // others so that a v1 build does not log a 404
+  const names = [...REQUIRED, ...Object.keys(OPTIONAL).filter((n) => n !== 'people')];
   await Promise.all(names.map(async (n) => {
     let r;
     try { r = await fetch(base + n + '.json', { cache: 'no-cache' }); } catch (e) { r = null; }
@@ -23,8 +25,15 @@ export async function loadAll(onMsg = () => {}) {
       return;
     }
     raw[n] = await r.json();
-    onMsg(`Loaded ${n}`);
+    onMsg(n);
   }));
+  raw.people = null;
+  if (Array.isArray(raw.universities) && raw.universities.some((u) => Array.isArray(u.laureate_ids))) {
+    try {
+      const r = await fetch(base + 'people.json', { cache: 'no-cache' });
+      if (r.ok) { raw.people = await r.json(); onMsg('people'); }
+    } catch { /* optional */ }
+  }
   return prepare(raw, fixture);
 }
 
@@ -40,6 +49,7 @@ function prepare(raw, fixture) {
     alliances: raw.alliances || {},
     wonders: raw.wonders || {},
     meta: raw.meta || {},
+    people: raw.people && typeof raw.people === 'object' ? raw.people : null,
     gridRes: raw.grid.res ?? 3,
   };
   D.byId = new Map(D.unis.map((u) => [u.id, u]));
@@ -132,7 +142,153 @@ function prepare(raw, fixture) {
     if (!p) { const [lat, lng] = h3.cellToLatLng(c); p = [lng, lat]; centerMemo.set(c, p); }
     return p;
   };
+  deriveV2(D);
   return D;
+}
+
+const NOW = 2026;
+function median(a) {
+  const s = a.filter((v) => v != null && Number.isFinite(v)).sort((x, y) => x - y);
+  if (!s.length) return null;
+  const i = (s.length - 1) / 2, lo = Math.floor(i), hi = Math.ceil(i);
+  return (s[lo] + s[hi]) / 2;
+}
+
+/**
+ * Everything the v2 data adds (ranks, people, similar, country aggregates) is also derived here from v1 fields
+ * when missing, so the site works with both builds. Values present in the data always win.
+ */
+function deriveV2(D) {
+  const relZh = D.meta.enums_zh?.religion || {};
+  for (const u of D.unis) {
+    if (u.religion && !u.religion_zh && relZh[u.religion]) u.religion_zh = relZh[u.religion];
+    u.cpw = u.cites_per_work ?? (u.works ? u.cites / u.works : null);
+    u.age = u.founded != null ? Math.max(0, NOW - u.founded) : null;
+  }
+  for (const [, us] of D.countryUnis) {
+    const sorted = [...us].sort((a, b) => D.worksOf(b) - D.worksOf(a));
+    sorted.forEach((u, i) => { u.rankC = u.rank_country ?? i + 1; u.nC = u.n_country ?? sorted.length; });
+  }
+  // ---- people: people.json, else the capped great_people lists merged per person ----
+  const list = [];
+  if (D.people) {
+    for (const [qid, p] of Object.entries(D.people)) {
+      if (!p) continue;
+      const aw = Array.isArray(p.award) ? p.award : p.award ? [p.award] : Object.keys(p.years || {});
+      // `prizes` (one entry per prize, e.g. Curie's two Nobels) wins over award + years
+      const awards = Array.isArray(p.prizes) && p.prizes.length
+        ? p.prizes.map((x) => ({ award: x.award, year: x.year ?? null, prize: x.prize || null, prize_zh: x.prize_zh || null }))
+        : aw.map((a) => ({ award: a, year: p.years?.[a] ?? null, prize: aw.length === 1 ? p.prize || null : null, prize_zh: aw.length === 1 ? p.prize_zh || null : null }));
+      const unis = (p.unis || []).filter((x) => x && D.byId.has(x.id));
+      list.push({ id: qid, name: p.name || qid, name_zh: p.name_zh || null, prize: p.prize || null, prize_zh: p.prize_zh || null,
+        awards, unis, image: p.image || null });
+    }
+    D.peopleFull = true;
+  } else {
+    const m = new Map();
+    for (const u of D.unis) for (const g of u.great_people || []) {
+      const k = g.name + '|' + g.award;
+      let p = m.get(k);
+      if (!p) m.set(k, (p = { id: k, name: g.name, name_zh: g.name_zh || null, awards: [{ award: g.award, year: g.year ?? null }], unis: [] }));
+      if (!p.unis.some((x) => x.id === u.id)) p.unis.push({ id: u.id, rel: g.rel || null });
+    }
+    list.push(...m.values());
+    D.peopleFull = false;
+  }
+  for (const p of list) {
+    const ys = p.awards.map((a) => a.year).filter((y) => y != null);
+    p.year = ys.length ? Math.min(...ys) : null;
+    p.countries = [...new Set(p.unis.map((x) => D.byId.get(x.id)?.country).filter(Boolean))];
+  }
+  list.sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || a.name.localeCompare(b.name));
+  D.peopleList = list;
+  D.personById = new Map(list.map((p) => [p.id, p]));
+  const ofUni = new Map();
+  for (const p of list) for (const x of p.unis) {
+    if (!ofUni.has(x.id)) ofUni.set(x.id, []);
+    ofUni.get(x.id).push({ p, rel: x.rel });
+  }
+  for (const u of D.unis) {
+    // a v2 university lists laureate_ids (all of them); keep that coverage when present
+    if (Array.isArray(u.laureate_ids) && D.people) {
+      const rel = new Map((ofUni.get(u.id) || []).map((e) => [e.p.id, e.rel]));
+      u.people = u.laureate_ids.map((q) => D.personById.get(q)).filter(Boolean).map((p) => ({ p, rel: rel.get(p.id) ?? null }));
+    } else u.people = ofUni.get(u.id) || [];
+    u.people.sort((a, b) => (b.p.year ?? 0) - (a.p.year ?? 0));
+  }
+
+  // ---- similar universities (v2: u.similar), else the same rule computed here ----
+  const fkeys = Object.keys(D.fields).length ? Object.keys(D.fields) : Object.keys(D.globalShare);
+  const vec = new Map(), nrm = new Map();
+  for (const u of D.unis) {
+    const v = fkeys.map((k) => u.fields?.[k] || 0);
+    vec.set(u.id, v); nrm.set(u.id, Math.hypot(...v) || 1);
+  }
+  D.similarOf = (u) => {
+    if (Array.isArray(u.similar)) return u.similar.map((id) => D.byId.get(id)).filter(Boolean);
+    if (u._sim) return u._sim;
+    const lw = Math.log10(Math.max(1, D.worksOf(u)));
+    const a = vec.get(u.id), na = nrm.get(u.id);
+    const cand = [];
+    for (const x of D.unis) {
+      if (x === u || x.system) continue;
+      if (Math.abs(Math.log10(Math.max(1, D.worksOf(x))) - lw) > 0.5) continue;
+      const b = vec.get(x.id);
+      let dot = 0;
+      for (let i = 0; i < a.length; i++) dot += a[i] * b[i];
+      cand.push([dot / (na * nrm.get(x.id)), x]);
+    }
+    cand.sort((p, q) => q[0] - p[0]);
+    return (u._sim = cand.slice(0, 6).map((c) => c[1]));
+  };
+
+  // ---- country aggregates (v2 fields when present) ----
+  const isoList = Object.keys(D.countries);
+  for (const iso of isoList) {
+    const c = D.countries[iso];
+    const us = D.countryUnis.get(iso) || [];
+    const agg = (c._agg = {});
+    agg.works = c.works ?? us.reduce((a, u) => a + (u.works || 0), 0);
+    agg.cites = c.cites ?? us.reduce((a, u) => a + (u.cites || 0), 0);
+    agg.laureates = c.laureates ?? us.reduce((a, u) => a + u.lt, 0);
+    agg.uni_count = c.uni_count ?? us.length;
+    agg.cpw = c.cites_per_work ?? (agg.works ? agg.cites / agg.works : null);
+    const oaW = us.filter((u) => u.oa_share != null).reduce((a, u) => a + (u.works || 0), 0);
+    agg.oa = c.oa_share ?? (oaW ? us.reduce((a, u) => a + (u.oa_share != null ? u.oa_share * (u.works || 0) : 0), 0) / oaW : null);
+    let fs = c.fields;
+    if (!fs || typeof fs !== 'object') {
+      fs = {};
+      const wsum = us.reduce((a, u) => a + (u.works || 0), 0) || 1;
+      for (const u of us) for (const [f, sh] of Object.entries(u.fields || {})) fs[f] = (fs[f] || 0) + (sh * (u.works || 0)) / wsum;
+    }
+    agg.fields = fs;
+    const top = Array.isArray(c.top_unis) ? c.top_unis.map((id) => D.byId.get(id)).filter(Boolean) : [];
+    agg.top = top.length ? top : us.slice(0, 10);
+    agg.oldest = D.byId.get(c.oldest_uni) || us.filter((u) => u.founded != null).sort((a, b) => a.founded - b.founded || D.worksOf(b) - D.worksOf(a))[0] || null;
+    let dec = c.founded_by_decade;
+    if (!Array.isArray(dec)) {
+      const m = new Map();
+      for (const u of us) if (u.founded != null) { const d = Math.floor(u.founded / 10) * 10; m.set(d, (m.get(d) || 0) + 1); }
+      dec = [...m].sort((a, b) => a[0] - b[0]);
+    }
+    agg.decades = dec;
+    agg.people = Array.isArray(c.laureate_ids) && D.people
+      ? c.laureate_ids.map((q) => D.personById.get(q)).filter(Boolean)
+      : D.peopleList.filter((p) => p.countries.includes(iso));
+  }
+  const rankBy = (key) => {
+    const arr = isoList.map((iso) => [iso, D.countries[iso]._agg[key]]).filter(([iso, v]) => v != null && (D.countryUnis.get(iso) || []).length).sort((a, b) => b[1] - a[1]);
+    const m = new Map();
+    let last, lr = 0;
+    arr.forEach(([iso, v], i) => { if (v !== last) { lr = i + 1; last = v; } m.set(iso, lr); });
+    return { m, n: arr.length };
+  };
+  const RK = { works: rankBy('works'), cites: rankBy('cites'), laureates: rankBy('laureates'), uni_count: rankBy('uni_count') };
+  for (const iso of isoList) {
+    const c = D.countries[iso], r = c.ranks || {};
+    c._agg.ranks = Object.fromEntries(Object.keys(RK).map((k) => [k, { r: r[k] ?? RK[k].m.get(iso) ?? null, n: RK[k].n }]));
+  }
+  D.wbMedian = Object.fromEntries(['tertiary_enrollment', 'rd_pct_gdp', 'gdp_pc_usd', 'population'].map((k) => [k, median(isoList.map((iso) => D.countries[iso][k]))]));
 }
 
 export function getPath(o, path) {

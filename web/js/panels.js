@@ -1,38 +1,47 @@
-// Right-hand city / civilization panel, search box and the "?" help modal.
-import { esc, fmtNum, fmtPct, fmtUsd, yieldChips, rgb, YIELDS, $ } from './util.js';
-import { citizensLine, ADVISOR_RULES } from './advisors.js';
+// Right-hand city / civilization panel and the search box. Every data string goes through esc().
+import { esc, fmtNum, fmtPct, fmtUsd, fmtInt, yieldChips, rgb, YIELD_KEYS, $, uname, unameAlt, cname, civName } from './util.js';
+import { citizensLine, renderAdvisors } from './advisors.js';
 import { isVisible } from './data.js';
+import { t, lang, pick } from './i18n.js';
+import { trend, fieldBars, decadeHist, vsBar } from './charts.js';
 
-const AWARD = { nobel: 'Nobel', turing: 'Turing', fields: 'Fields' };
 const TILE_SHOWN = 5;
-/** Only http(s) links from data go into an href. */
+const PEOPLE_SHOWN = 12;
+/** Only http(s) links from data go into an href / src. */
 export const safeHref = (h) => (typeof h === 'string' && /^https?:\/\//i.test(h) ? h : null);
 const link = (h, text, title = '') => {
   const ok = safeHref(h);
   return ok ? `<a class="tag" href="${esc(ok)}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ''}>${text}</a>` : `<span class="tag">${text}</span>`;
 };
+const cityLink = (x) => `<a href="#" data-city="${esc(x.id)}">${esc(uname(x))}</a>`;
 
 export function civYearLine(D, iso, year) {
   const c = D.countries[iso] || {};
   const us = D.countryUnis.get(iso) || [];
-  return `${c.civ || ''} civilization · ${us.filter((u) => isVisible(u, year)).length} of ${us.length} cities on the map in ${year}`;
+  return t('civ.yearLine', { civ: civName(c, iso), vis: us.filter((u) => isVisible(u, year)).length, n: us.length, year });
 }
 
-function sparkline(wby, spikes = []) {
-  if (!wby?.length) return '<p class="muted small">No yearly counts.</p>';
-  const W = 320, H = 48, P = 2;
-  const spike = new Set(spikes || []);
-  const ys = wby.map((d) => d[1]);
-  // bulk-deposit spike years (see meta.rules.spike_years) do not set the scale; they are clipped and marked
-  const max = Math.max(...wby.filter((d) => !spike.has(d[0])).map((d) => d[1]), 1);
-  const x = (i) => P + (i / Math.max(1, wby.length - 1)) * (W - 2 * P);
-  const y = (v) => H - 12 - (Math.min(v, max) / max) * (H - 16);
-  const line = wby.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(d[1]).toFixed(1)}`).join('');
-  const area = `${line}L${x(wby.length - 1).toFixed(1)},${H - 12}L${x(0).toFixed(1)},${H - 12}Z`;
-  const marks = wby.map((d, i) => (spike.has(d[0]) ? `<circle class="spike" cx="${x(i).toFixed(1)}" cy="${y(d[1]).toFixed(1)}" r="2.5"><title>${d[0]}: ${fmtNum(d[1])} works, a bulk-deposit spike (clipped)</title></circle>` : '')).join('');
-  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Works per year">
-    <path class="area" d="${area}"/><path class="line" d="${line}"/>${marks}
-    <text x="${P}" y="${H - 1}">${wby[0][0]}</text><text x="${W - P}" y="${H - 1}" text-anchor="end">${wby[wby.length - 1][0]} · ${fmtNum(ys[ys.length - 1])}</text></svg>${spike.size ? `<p class="muted small">Spike in ${[...spike].join(', ')} (bulk deposit, left out of open-access share and growth).</p>` : ''}`;
+const awardShort = (a) => t('aw.short.' + a) === 'aw.short.' + a ? a : t('aw.short.' + a);
+const relText = (r) => (r ? (t('rel.' + r) === 'rel.' + r ? r : t('rel.' + r)) : '');
+
+/** One laureate row. uniCtx: show the university (for civ lists) */
+export function personRow(D, p, rel, { showUni = false } = {}) {
+  const awards = p.awards.map((a) => `${pick(a, 'prize') || awardShort(a.award)}${a.year ? ' ' + a.year : ''}`).join(' · ');
+  const alt = lang === 'zh' && p.name_zh && p.name !== p.name_zh ? p.name : null;
+  const uni = showUni && p.unis[0] ? D.byId.get(p.unis[0].id) : null;
+  return `<li${uni ? ` class="link" data-city="${esc(uni.id)}"` : ''}><span class="ico">✦</span><span>${esc(pick(p, 'name'))}${alt ? ` <span class="faint small">${esc(alt)}</span>` : ''}
+    <span class="muted small">${esc(awards)}${rel ? ' · ' + esc(relText(rel)) : ''}${uni ? ' · ' + esc(uname(uni)) : ''}</span></span></li>`;
+}
+
+function peopleList(D, entries, opts) {
+  if (!entries.length) return '';
+  const rows = entries.map((e) => personRow(D, e.p || e, e.rel, opts));
+  return `<ul class="list people">${rows.slice(0, PEOPLE_SHOWN).join('')}</ul>${rows.length > PEOPLE_SHOWN
+    ? `<details class="more-list"><summary>${esc(t('p.showAll', { n: rows.length }))}</summary><ul class="list people">${rows.slice(PEOPLE_SHOWN).join('')}</ul></details>` : ''}`;
+}
+
+function rankBox(label, r, n, title = '') {
+  return `<div class="rank-box"${title ? ` title="${esc(title)}"` : ''}><span class="rb-label">${esc(label)}</span><span class="rb-val">${r != null ? '#' + r : '—'}</span><span class="rb-of faint">${n ? esc(t('p.rankOf', { n })) : ''}</span></div>`;
 }
 
 export function cityPanel(D, u, year) {
@@ -43,98 +52,160 @@ export function cityPanel(D, u, year) {
     [`https://openalex.org/${u.id}`, 'OpenAlex'],
     u.wikidata && [`https://www.wikidata.org/wiki/${u.wikidata}`, 'Wikidata'],
     u.ror && [`https://ror.org/${u.ror}`, 'ROR'],
-    safeHref(u.homepage) && [u.homepage, 'Homepage'],
+    safeHref(u.homepage) && [u.homepage, t('p.homepage')],
   ].filter(Boolean);
   const others = tile.filter((x) => x !== u);
-  const cityLink = (x) => `<a href="#" data-city="${x.id}">${esc(x.name)}</a>`;
   const cit = citizensLine(D, u);
   const L = u.laureates || {};
+  const img = safeHref(u.image);
+  const alt = unameAlt(u);
+  const desc = lang === 'zh' ? u.desc_zh || u.desc_en : u.desc_en;
+  const rc = u.rank_cites ?? D.rank(u, 'cites').r;
+  const rh = u.rank_h ?? D.rank(u, 'h_index').r;
+  const sim = D.similarOf(u);
+  const knownPeople = u.people || [];
+  const capped = !D.peopleFull && u.lt > knownPeople.length;
+  const oaSeries = Array.isArray(u.oa_by_year) ? u.oa_by_year : null;
+  const citeSeries = Array.isArray(u.cites_by_year) ? u.cites_by_year : null;
   return `
-    <h2 class="p-title">${esc(u.name)}${u.acronym ? ` <span class="muted small">(${esc(u.acronym)})</span>` : ''}</h2>
-    <div class="p-sub"><span class="civ-dot" style="background:${rgb(c.color)}"></span>
-      <a href="#" data-civ="${esc(u.country)}">${esc(c.civ || c.name || u.country)} civilization</a> · ${esc(u.city || '')}
-      ${isCapital ? '<span class="tag wonder" title="Largest university of the country">Capital</span>' : ''}</div>
+    <div class="p-head">
+      ${img ? `<img class="p-logo" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+      <div class="p-head-text">
+        <h2 class="p-title">${esc(uname(u))}${u.acronym ? ` <span class="muted small">(${esc(u.acronym)})</span>` : ''}</h2>
+        ${alt ? `<div class="p-alt">${esc(alt)}</div>` : ''}
+        <div class="p-sub"><span class="civ-dot" style="background:${rgb(c.color)}"></span>
+          <a href="#" data-civ="${esc(u.country)}">${esc(civName(c, u.country))}</a>${u.city ? ` · ${esc(pick(u, 'city') || u.city)}` : ''}
+          ${isCapital ? `<span class="tag wonder" title="${esc(t('p.capitalTitle'))}">${esc(t('p.capital'))}</span>` : ''}</div>
+      </div>
+    </div>
+    ${desc ? `<p class="p-desc">${esc(desc)}</p>` : ''}
+    ${u.motto ? `<p class="p-motto" title="${esc(t('p.motto'))}"><span class="faint small">${esc(t('p.motto'))}</span> “${esc(u.motto)}”</p>` : ''}
+    <div class="rank-grid">
+      ${rankBox(t('p.rankWorld'), u.rank, D.unis.length)}
+      ${rankBox(t('p.rankCountry'), u.rankC, u.nC)}
+      ${rankBox(t('p.rankCites'), rc, D.unis.length)}
+      ${rankBox(t('p.rankH'), rh, D.unis.length)}
+    </div>
     <dl class="kv">
-      <dt>Rank</dt><dd>#${u.rank} of ${D.unis.length} · tier ${u.tier}</dd>
-      <dt>Founded</dt><dd>${u.founded ?? 'unknown'}${u.founded == null ? '<span class="flag" title="No Wikidata P571; the timeline shows it from 1950">shown from 1950</span>' : ''}</dd>
-      ${!isVisible(u, year) ? `<dt>Timeline</dt><dd class="muted">not yet founded in ${year}</dd>` : ''}
-      <dt>Works</dt><dd>${fmtNum(u.works)}</dd><dt>Citations</dt><dd>${fmtNum(u.cites)}</dd>
-      <dt>h-index / i10</dt><dd>${fmtNum(u.h_index)} / ${fmtNum(u.i10)}</dd>
-      <dt>2-yr mean citedness</dt><dd>${u.mean_citedness_2y?.toFixed?.(2) ?? '—'}</dd>
-      <dt>Open access</dt><dd>${fmtPct(u.oa_share)}</dd><dt>Growth (3y/3y)</dt><dd>${u.growth != null ? u.growth.toFixed(2) + '×' : '—'}</dd>
-      <dt>Students / staff</dt><dd>${fmtNum(u.students)} / ${fmtNum(u.staff)}</dd><dt>Endowment</dt><dd>${fmtUsd(u.endowment_usd)}</dd>
-      <dt>Faith</dt><dd>${esc(u.religion || 'secular / unknown')}</dd>
+      <dt>${esc(t('p.founded'))}</dt><dd>${u.founded ?? esc(t('unknown'))}${u.founded == null ? `<span class="flag" title="${esc(t('p.flag1950Title'))}">${esc(t('p.flag1950'))}</span>` : ''} · ${esc(t('p.tier', { t: u.tier }))}</dd>
+      ${!isVisible(u, year) ? `<dt>${esc(t('p.timeline'))}</dt><dd class="muted">${esc(t('p.notYet', { year }))}</dd>` : ''}
+      <dt>${esc(t('p.works'))}</dt><dd>${fmtNum(u.works)}</dd><dt>${esc(t('p.cites'))}</dt><dd>${fmtNum(u.cites)}</dd>
+      <dt>${esc(t('p.citesPerWork'))}</dt><dd>${u.cpw != null ? u.cpw.toFixed(1) : '—'}</dd>
+      <dt>${esc(t('p.hi10'))}</dt><dd>${fmtNum(u.h_index)} / ${fmtNum(u.i10)}</dd>
+      <dt>${esc(t('p.mc2y'))}</dt><dd>${u.mean_citedness_2y?.toFixed?.(2) ?? '—'}</dd>
+      <dt>${esc(t('p.oa'))}</dt><dd>${fmtPct(u.oa_share)}</dd><dt>${esc(t('p.growth'))}</dt><dd>${u.growth != null ? u.growth.toFixed(2) + '×' : '—'}</dd>
+      <dt>${esc(t('p.studentsStaff'))}</dt><dd>${fmtNum(u.students)} / ${fmtNum(u.staff)}</dd><dt>${esc(t('p.endowment'))}</dt><dd>${fmtUsd(u.endowment_usd)}</dd>
+      <dt>${esc(t('p.faith'))}</dt><dd>${esc(pick(u, 'religion') || t('p.secular'))}</dd>
     </dl>
-    ${others.length ? `<p class="small muted">Shares its tile with ${others.slice(0, TILE_SHOWN).map(cityLink).join(', ')}${others.length > TILE_SHOWN
-      ? ` <details class="more"><summary>+${others.length - TILE_SHOWN} more</summary>${others.slice(TILE_SHOWN).map(cityLink).join(', ')}</details>` : ''}${tile[0] === u ? ' (this city is the tile capital)' : ''}.</p>` : ''}
-    <div class="section"><h3>Yields</h3>${yieldChips(u.yields)}</div>
-    <div class="section"><h3>Districts</h3>
-      ${u.districts?.length ? `<ul class="list">${u.districts.map((d) => { const f = D.fields[d.field] || {}; return `<li><span class="ico" style="color:${rgb(f.color)}">${esc(f.icon || '◆')}</span><span>${esc(f.district || d.field)} <span class="muted small">${esc(f.name || '')}</span></span><span class="num">${d.rca.toFixed(1)}× RCA</span></li>`; }).join('')}</ul>` : '<p class="muted small">No field reaches 1.2× its global share.</p>'}
+    ${others.length ? `<p class="small muted">${t('p.tileShare', { list: others.slice(0, TILE_SHOWN).map(cityLink).join(lang === 'zh' ? '、' : ', ') })}${others.length > TILE_SHOWN
+      ? ` <a href="#" class="expand" data-expand="1">${esc(t('p.tileMore', { n: others.length - TILE_SHOWN }))}</a><span hidden>${lang === 'zh' ? '、' : ', '}${others.slice(TILE_SHOWN).map(cityLink).join(lang === 'zh' ? '、' : ', ')}</span>` : ''}${tile[0] === u ? esc(t('p.tileCapital')) : ''}${lang === 'zh' ? '。' : '.'}</p>` : ''}
+    <div class="section"><h3>${esc(t('p.yields'))}</h3>${yieldChips(u.yields)}<p class="faint small">${esc(t('p.yieldsNote'))}</p></div>
+    <div class="section"><h3>${esc(t('p.districts'))}</h3>
+      ${u.districts?.length ? `<ul class="list">${u.districts.map((d) => { const f = D.fields[d.field] || {}; return `<li><span class="ico" style="color:${rgb(f.color)}">${esc(f.icon || '◆')}</span><span>${esc(pick(f, 'district') || d.field)} <span class="muted small">${esc(pick(f, 'name'))}</span></span><span class="num">${esc(t('p.rca', { x: d.rca.toFixed(1) }))}</span></li>`; }).join('')}</ul>` : `<p class="muted small">${esc(t('p.noDistrict'))}</p>`}
       ${cit ? `<p class="citizens">${esc(cit)}</p>` : ''}
     </div>
-    <div class="section"><h3>Great people</h3>
-      <p class="small">${L.nobel || 0} Nobel · ${L.turing || 0} Turing · ${L.fields || 0} Fields</p>
-      ${u.great_people?.length ? `<ul class="list">${u.great_people.map((g) => `<li><span class="ico">✦</span><span>${esc(g.name)} <span class="muted small">${esc(AWARD[g.award] || g.award)} ${g.year ?? ''} · ${esc(g.rel || '')}</span></span></li>`).join('')}</ul>` : ''}
+    <div class="section"><h3>${esc(t('p.fields'))}</h3>${fieldBars(D, u.fields)}</div>
+    <div class="section"><h3>${esc(t('p.trends'))}</h3>
+      <div class="trend"><span class="trend-label">${esc(t('p.worksYear'))}</span>${trend(u.works_by_year, { spikes: u.spike_years, label: t('p.worksYear') })}</div>
+      ${u.spike_years?.length ? `<p class="muted small">${esc(t('p.spike', { years: u.spike_years.join(', ') }))}</p>` : ''}
+      ${oaSeries ? `<div class="trend"><span class="trend-label">${esc(t('p.oaYear'))}</span>${trend(oaSeries, { fmt: (v) => fmtPct(v), max: 1, cls: 'oa', area: false, label: t('p.oaYear') })}</div>` : ''}
+      ${citeSeries ? `<div class="trend"><span class="trend-label">${esc(t('p.citesYear'))}</span>${trend(citeSeries, { cls: 'cites', label: t('p.citesYear') })}</div>` : ''}
     </div>
-    ${u.alliances?.length ? `<div class="section"><h3>Alliances</h3><div class="tags">${u.alliances.map((a) => { const al = D.alliances[a]; return link(al?.source, esc(al?.name || a), 'Source of membership'); }).join('')}</div></div>` : ''}
-    ${u.wonders?.length ? `<div class="section"><h3>Wonders</h3><div class="tags">${u.wonders.map((w) => { const wd = D.wonders[w]; return `<span class="tag wonder" title="${esc(wd?.rule || '')}">${esc(wd?.name || w)}</span>`; }).join('')}</div></div>` : ''}
-    <div class="section"><h3>Works per year</h3>${sparkline(u.works_by_year, u.spike_years)}</div>
-    <div class="section"><h3>Links</h3><div class="links">${links.map(([h, t]) => (safeHref(h) ? `<a href="${esc(h)}" target="_blank" rel="noopener">${t}</a>` : '')).join('')}</div></div>`;
+    <div class="section"><h3>${esc(t('p.greatPeople'))}</h3>
+      <p class="small">${esc(t('p.lcount', { nobel: L.nobel || 0, turing: L.turing || 0, fields: L.fields || 0 }))}</p>
+      ${knownPeople.length ? peopleList(D, knownPeople) : (u.lt ? '' : `<p class="muted small">${esc(t('p.noPeople'))}</p>`)}
+      ${capped ? `<p class="faint small">${esc(t('p.gpCapped', { n: knownPeople.length }))}</p>` : ''}
+    </div>
+    ${sim.length ? `<div class="section"><h3>${esc(t('p.similar'))}</h3><ul class="list">${sim.map((x) => `<li class="link" data-city="${esc(x.id)}"><span class="civ-dot" style="background:${rgb(D.countries[x.country]?.color)}"></span><span>${esc(uname(x))} <span class="muted small">${esc(cname(D.countries[x.country], x.country))}</span></span><span class="num">#${x.rank}</span></li>`).join('')}</ul><p class="faint small">${esc(t('p.similarNote'))}</p></div>` : ''}
+    ${u.alliances?.length ? `<div class="section"><h3>${esc(t('p.alliances'))}</h3><div class="tags">${u.alliances.map((a) => { const al = D.alliances[a]; return `<a href="#" class="tag" data-alliance="${esc(a)}">${esc(pick(al, 'name') || a)}</a>${safeHref(al?.source) ? `<a class="tag src" href="${esc(al.source)}" target="_blank" rel="noopener" title="${esc(t('p.allianceSrc'))}">↗</a>` : ''}`; }).join('')}</div></div>` : ''}
+    ${u.wonders?.length ? `<div class="section"><h3>${esc(t('p.wonders'))}</h3><ul class="list wonders">${u.wonders.map((w) => { const wd = D.wonders[w]; return `<li><span class="ico gold">★</span><span><b>${esc(pick(wd, 'name') || w)}</b><br><span class="muted small">${esc(pick(wd, 'rule'))}</span></span></li>`; }).join('')}</ul></div>` : ''}
+    <div class="section"><h3>${esc(t('p.advisors'))}</h3>${renderAdvisors(D, { type: 'city', id: u.id }, true)}</div>
+    <div class="section"><h3>${esc(t('p.links'))}</h3><div class="links">${links.map(([h, tx]) => (safeHref(h) ? `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(tx)}</a>` : '')).join('')}</div></div>`;
 }
 
 export function civPanel(D, iso, year) {
   const c = D.countries[iso] || { name: iso };
+  const A = c._agg || {};
   const us = D.countryUnis.get(iso) || [];
-  const vis = us.filter((u) => isVisible(u, year));
   const cap = D.byId.get(c.capital_uni);
   const sum = (k) => us.reduce((a, u) => a + (u.yields?.[k] || 0), 0);
   const wy = c.wb_year || {};
-  const yr = (k) => (wy[k] ? ` <span class="faint small">(${wy[k]})</span>` : '');
+  const yr = (k) => (wy[k] ? ` <span class="faint small">(${esc(wy[k])})</span>` : '');
   const allied = Object.entries(D.alliances).map(([id, a]) => [id, a, (a.members || []).filter((m) => D.byId.get(m)?.country === iso).length]).filter((x) => x[2] > 0);
+  const R = A.ranks || {};
+  const alt = lang === 'zh' ? (c.name_zh && c.name !== c.name_zh ? c.name : null) : c.name_zh || null;
+  const people = A.people || [];
+  const M = D.wbMedian || {};
+  const top = A.top || [];
   return `
-    <h2 class="p-title"><span class="civ-dot" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${rgb(c.color)}"></span> ${esc(c.name)}</h2>
+    <h2 class="p-title"><span class="civ-dot big" style="background:${rgb(c.color)}"></span> ${esc(cname(c, iso))}</h2>
+    ${alt ? `<div class="p-alt">${esc(alt)}</div>` : ''}
     <div class="p-sub" id="civ-year-line">${esc(civYearLine(D, iso, year))}</div>
-    ${cap ? `<p>Capital: <a href="#" data-city="${cap.id}">${esc(cap.name)}</a></p>` : ''}
     <dl class="kv">
-      <dt>Cities</dt><dd>${c.uni_count ?? us.length}</dd>
-      <dt>Works</dt><dd>${fmtNum(c.works ?? us.reduce((a, u) => a + u.works, 0))}</dd>
-      <dt>Citations</dt><dd>${fmtNum(c.cites ?? us.reduce((a, u) => a + u.cites, 0))}</dd>
-      <dt>Laureates</dt><dd>${fmtNum(c.laureates ?? us.reduce((a, u) => a + u.lt, 0))}</dd>
+      ${cap ? `<dt>${esc(t('c.capital'))}</dt><dd>${cityLink(cap)}</dd>` : ''}
+      ${A.oldest ? `<dt>${esc(t('c.oldest'))}</dt><dd>${cityLink(A.oldest)} <span class="faint small">${A.oldest.founded}</span></dd>` : ''}
     </dl>
-    <div class="section"><h3>Total yields</h3>${yieldChips(Object.fromEntries(YIELDS.map(([k]) => [k, sum(k)])))}</div>
-    <div class="section"><h3>World Bank context</h3><dl class="kv">
-      <dt>Tertiary enrollment</dt><dd>${c.tertiary_enrollment != null ? c.tertiary_enrollment.toFixed(1) + '%' : '—'}${yr('tertiary_enrollment')}</dd>
-      <dt>R&D % GDP</dt><dd>${c.rd_pct_gdp != null ? c.rd_pct_gdp.toFixed(2) + '%' : '—'}${yr('rd_pct_gdp')}</dd>
-      <dt>GDP per capita</dt><dd>${fmtUsd(c.gdp_pc_usd)}${yr('gdp_pc_usd')}</dd>
-      <dt>Population</dt><dd>${fmtNum(c.population)}${yr('population')}</dd>
+    <div class="section"><h3>${esc(t('c.ranks'))}</h3><div class="rank-grid">
+      ${rankBox(t('c.rankWorks'), R.works?.r, R.works?.n)}
+      ${rankBox(t('c.rankCites'), R.cites?.r, R.cites?.n)}
+      ${rankBox(t('c.rankLaureates'), R.laureates?.r, R.laureates?.n)}
+      ${rankBox(t('c.rankUnis'), R.uni_count?.r, R.uni_count?.n)}
+    </div></div>
+    <dl class="kv">
+      <dt>${esc(t('c.cities'))}</dt><dd>${A.uni_count ?? us.length}</dd>
+      <dt>${esc(t('p.works'))}</dt><dd>${fmtNum(A.works)}</dd>
+      <dt>${esc(t('p.cites'))}</dt><dd>${fmtNum(A.cites)}</dd>
+      <dt>${esc(t('p.citesPerWork'))}</dt><dd>${A.cpw != null ? A.cpw.toFixed(1) : '—'}</dd>
+      <dt>${esc(t('c.laureates'))}</dt><dd>${fmtNum(A.laureates)}</dd>
+      <dt>${esc(t('c.oaShare'))}</dt><dd>${fmtPct(A.oa)}</dd>
+    </dl>
+    <div class="section"><h3>${esc(t('c.totalYields'))}</h3>${yieldChips(Object.fromEntries(YIELD_KEYS.map((k) => [k, sum(k)])))}</div>
+    <div class="section"><h3>${esc(t('c.wb'))}</h3><dl class="kv kv-wide">
+      <dt>${esc(t('c.tertiary'))}${yr('tertiary_enrollment')}</dt><dd>${vsBar(c.tertiary_enrollment, M.tertiary_enrollment, (v) => v.toFixed(1) + '%')}</dd>
+      <dt>${esc(t('c.rd'))}${yr('rd_pct_gdp')}</dt><dd>${vsBar(c.rd_pct_gdp, M.rd_pct_gdp, (v) => v.toFixed(2) + '%')}</dd>
+      <dt>${esc(t('c.gdp'))}${yr('gdp_pc_usd')}</dt><dd>${vsBar(c.gdp_pc_usd, M.gdp_pc_usd, fmtUsd)}</dd>
+      <dt>${esc(t('c.pop'))}${yr('population')}</dt><dd>${vsBar(c.population, M.population, (v) => fmtNum(v))}</dd>
     </dl></div>
-    <div class="section"><h3>Top cities</h3><ul class="list">${us.slice(0, 12).map((u) => `<li class="link" data-city="${u.id}"><span class="ico faint" title="Tier ${u.tier} of 5">T${u.tier}</span><span>${esc(u.name)}</span><span class="num" title="World rank">#${u.rank}</span></li>`).join('')}</ul>
-      ${us.length > 12 ? `<p class="small muted">…and ${us.length - 12} more (see Explorer).</p>` : ''}</div>
-    ${allied.length ? `<div class="section"><h3>Alliances</h3><div class="tags">${allied.map(([, a, n]) => link(a.source, `${esc(a.name)} · ${n}`, 'Source of membership')).join('')}</div></div>` : ''}`;
+    <div class="section"><h3>${esc(t('c.top'))}</h3>
+      <table class="mini"><thead><tr><th>${esc(t('c.th.name'))}</th><th>${esc(t('c.th.rank'))}</th><th>${esc(t('c.th.works'))}</th><th>${esc(t('c.th.cites'))}</th><th>${esc(t('c.th.lt'))}</th></tr></thead>
+      <tbody>${top.map((u) => `<tr data-city="${esc(u.id)}"><td title="${esc(uname(u))}">${esc(uname(u))}</td><td>#${u.rank}</td><td>${fmtNum(u.works)}</td><td>${fmtNum(u.cites)}</td><td>${u.lt || ''}</td></tr>`).join('')}</tbody></table>
+      ${us.length > top.length ? `<p class="small muted">${esc(t('c.topMore', { n: us.length - top.length }))}</p>` : ''}</div>
+    <div class="section"><h3>${esc(t('c.fields'))}</h3>${fieldBars(D, A.fields, { legendKey: 'p.fieldsLegendCiv' })}</div>
+    ${A.decades?.length ? `<div class="section"><h3>${esc(t('c.decades'))}</h3>${decadeHist(A.decades)}</div>` : ''}
+    ${people.length ? `<div class="section"><h3>${esc(t('c.people'))} <span class="faint small">${people.length}</span></h3>${peopleList(D, people.map((p) => ({ p })), { showUni: true })}
+      ${!D.peopleFull ? `<p class="faint small">${esc(t('v.people.fallback'))}</p>` : ''}</div>` : ''}
+    ${allied.length ? `<div class="section"><h3>${esc(t('c.alliances'))}</h3><div class="tags">${allied.map(([id, a, n]) => `<a href="#" class="tag" data-alliance="${esc(id)}">${esc(pick(a, 'name'))} · ${n}</a>`).join('')}</div></div>` : ''}
+    <div class="section"><h3>${esc(t('p.advisors'))}</h3>${renderAdvisors(D, { type: 'civ', id: iso }, true)}</div>`;
 }
 
 // ---------------- search ----------------
+const CJK = /[㐀-鿿豈-﫿]/;
 export function initSearch(D, onPick) {
   const input = $('#search'), list = $('#search-results');
   const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const words = (s) => s.split(/[^a-z0-9]+/).filter(Boolean);
+  const words = (s) => s.split(/[^a-z0-9㐀-鿿]+/).filter(Boolean);
   const civs = Object.entries(D.countries).map(([iso, c]) => {
-    const key = norm(c.name + ' ' + c.civ + ' ' + iso);
-    return { type: 'civ', id: iso, label: c.name, sub: c.civ, key, words: words(key), exact: [norm(c.name), norm(c.civ), norm(iso)], rank: 0 };
+    const key = norm([c.name, c.civ, iso, c.name_zh, c.civ_zh, c.civ_zh && c.civ_zh + '文明', c.wb_name].filter(Boolean).join(' '));
+    return { type: 'civ', id: iso, key, words: words(key), exact: [c.name, c.civ, iso, c.name_zh, c.civ_zh].filter(Boolean).map(norm), rank: 0 };
   });
   const cities = D.unis.map((u) => {
-    const key = norm(`${u.name} ${u.acronym || ''} ${u.city || ''}`);
-    return { type: 'city', id: u.id, label: u.name, sub: `${u.city || ''} ${u.country}`, key, words: words(key),
-      exact: [norm(u.name), norm(u.acronym || '')].filter(Boolean), rank: u.rank };
+    const key = norm([u.name, u.acronym, u.city, u.name_zh, u.city_zh].filter(Boolean).join(' '));
+    return { type: 'city', id: u.id, key, words: words(key), exact: [u.name, u.acronym, u.name_zh].filter(Boolean).map(norm), rank: u.rank };
   });
+  const labelOf = (it) => {
+    if (it.type === 'civ') { const c = D.countries[it.id]; return [cname(c, it.id), civName(c, it.id)]; }
+    const u = D.byId.get(it.id);
+    const alt = unameAlt(u);
+    return [uname(u), [alt, u.city, cname(D.countries[u.country], u.country)].filter(Boolean).join(' · ')];
+  };
   let items = [], active = 0;
   const draw = () => {
-    list.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}" class="${i === active ? 'active' : ''}">${esc(it.label)} <span class="muted small">${esc(it.sub || '')}</span><span class="kind">${it.type === 'civ' ? 'civ' : 'city'}</span></li>`).join('');
+    list.innerHTML = items.map((it, i) => { const [label, sub] = labelOf(it); return `<li role="option" data-i="${i}" class="${i === active ? 'active' : ''}"><span class="sr-main">${esc(label)} <span class="muted small">${esc(sub || '')}</span></span><span class="kind">${esc(t(it.type === 'civ' ? 'search.civ' : 'search.city'))}</span></li>`; }).join('');
     list.hidden = !items.length;
   };
   const search = () => {
     const q = norm(input.value.trim());
-    if (q.length < 2) { items = []; draw(); return; }
+    if (q.length < (CJK.test(q) ? 1 : 2)) { items = []; draw(); return; }
     // 0 exact name or acronym, 1 a whole word, 2 the start of a word, 3 anywhere; ties by rank (civilizations first)
     const score = (it) => {
       if (it.exact.includes(q)) return 0;
@@ -146,48 +217,16 @@ export function initSearch(D, onPick) {
       .sort((a, b) => a[0] - b[0] || a[1].rank - b[1].rank).slice(0, 12).map((x) => x[1]);
     active = 0; draw();
   };
-  const pick = (it) => { if (!it) return; onPick(it); input.value = ''; items = []; draw(); input.blur(); };
+  const pickIt = (it) => { if (!it) return; onPick(it); input.value = ''; items = []; draw(); input.blur(); };
   input.addEventListener('input', search);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { active = Math.min(items.length - 1, active + 1); draw(); e.preventDefault(); }
     else if (e.key === 'ArrowUp') { active = Math.max(0, active - 1); draw(); e.preventDefault(); }
-    else if (e.key === 'Enter') pick(items[active]);
+    else if (e.key === 'Enter' && !e.isComposing) pickIt(items[active]);
     else if (e.key === 'Escape') { items = []; draw(); }
   });
-  list.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pick(items[+li.dataset.i]); } });
+  list.addEventListener('mousedown', (e) => { const li = e.target.closest('li'); if (li) { e.preventDefault(); pickIt(items[+li.dataset.i]); } });
   input.addEventListener('blur', () => setTimeout(() => { list.hidden = true; }, 150));
   input.addEventListener('focus', () => { if (items.length) list.hidden = false; });
-}
-
-// ---------------- help ----------------
-export function helpHtml(D, lenses) {
-  const m = D.meta;
-  const src = Array.isArray(m.sources) ? m.sources : [];
-  return `
-    ${D.fixture ? '<p class="flag" style="display:inline-block">Fixture mode: synthetic development data, not real numbers.</p>' : ''}
-    <p>UniCiv draws the world's universities as a Civilization-style map using only open data.
-       Universities are <b>cities</b>, countries are <b>civilizations</b>, research fields are <b>districts</b>,
-       Nobel / Turing / Fields laureates are <b>great people</b>, and the founding year drives a timeline from 1088.
-       ${m.n ? `This build covers ${m.n} universities` : `This build covers ${D.unis.length} universities`}${m.built ? `, built ${esc(m.built)}` : ''}.</p>
-    <h3>The map</h3><ul>
-      <li><b>World grid:</b> land hexagons (H3 resolution ${D.gridRes}) colored by terrain: snow/glacier, tundra, desert, mountains, grassland, plains, forest. Coasts are land cells with a non-land neighbour; the lighter water ring is the sea next to land.</li>
-      <li><b>Cities:</b> one marker per university, sized by tier (1–5 by works quantile, 1 = top 2%). Labels for tier 1–2 appear as you zoom in. A light outline marks an unknown founding year.</li>
-      <li><b>Shared tiles:</b> universities in the same hexagon share it; the one with the most works is the tile capital.</li>
-      <li><b>Territory:</b> each university owns its cell plus a ring by tier (tier 1: 2 rings, tier 2–3: 1 ring, others: just the cell), on land only (a university's own cell always counts as land). Conflicts go to the university with more works. Colored lines are frontiers; light lines are borders between two civilizations.</li>
-      <li><b>Timeline:</b> only cities founded in or before the selected year appear. Cities with no known founding year are shown from 1950 and flagged in their panel.</li>
-      <li><b>Capital of a civilization:</b> its largest university by spike-adjusted works (university systems excluded).</li>
-    </ul>
-    <h3>Yields</h3><ul>${YIELDS.map(([k, l, r]) => `<li><b>${l}:</b> ${esc(r)}. Small integers 0–99.</li>`).join('')}</ul>
-    <h3>Districts and citizens</h3><ul>
-      <li>Each university's topic counts are grouped into the 26 OpenAlex fields. RCA (revealed comparative advantage) = the field's share at the university ÷ its global share among all universities. Districts are up to 3 fields with RCA ≥ 1.2 and a share of at least 2%.</li>
-      <li>Field shares are estimates from the topics OpenAlex lists for each university, with unlisted works spread by OpenAlex's global field mix (see Caveats). Districts are ordered by share × ln(RCA).</li>
-      <li>The citizens line takes the university's largest field: "1 in N of its papers is X; worldwide 1 in M", with N = 1 / its share and M = 1 / the global share (for shares above 40%, "about K in 10").</li>
-    </ul>
-    <h3>Lenses</h3><ul>${lenses.map((l) => `<li><b>${esc(l.name)}:</b> ${esc(l.desc)}</li>`).join('')}</ul>
-    <h3>Advisors</h3><ul>${ADVISOR_RULES.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
-    <h3>Wonders</h3><ul>${Object.entries(D.wonders).map(([, w]) => `<li><b>${esc(w.name)}:</b> ${esc(w.rule)} (${(w.members || []).length} holders)</li>`).join('') || '<li class="muted">No wonders in this build.</li>'}</ul>
-    <h3>Alliances</h3><ul>${Object.entries(D.alliances).map(([, a]) => `<li><b>${esc(a.name)}</b> (${(a.members || []).length} members on the map) — ${safeHref(a.source) ? `<a href="${esc(a.source)}" target="_blank" rel="noopener">${esc(a.name)} membership list</a>` : 'no source link'}</li>`).join('') || '<li class="muted">No alliances in this build.</li>'}</ul>
-    <h3>Explorer</h3><p>Pick any two numeric columns for a scatter plot (log axes optional) and a sortable table. Hovering or clicking a dot or a row highlights the city on the map, and hovering a city on the map highlights it in the Explorer.</p>
-    <h3>Sources</h3><ul>${src.map((s) => `<li>${safeHref(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>` : `<b>${esc(s.name)}</b>`}${s.license ? ` · license: ${esc(s.license)}` : ''}${s.used_for ? ` · used for: ${esc(s.used_for)}` : ''}${s.retrieved ? ` · retrieved ${esc(s.retrieved)}` : ''}</li>`).join('') || '<li class="muted">No sources listed in meta.json.</li>'}</ul>
-    <h3>Caveats</h3><ul>${(m.caveats || []).map((c) => `<li>${esc(c)}</li>`).join('') || '<li class="muted">None listed.</li>'}</ul>`;
+  return { redraw: () => { if (items.length) draw(); } };
 }

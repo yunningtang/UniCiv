@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-STEPS = ["fetch_openalex.py", "fetch_wikidata.py", "fetch_worldbank.py", "build_grid.py", "build.py"]
+STEPS = ["fetch_openalex.py", "fetch_wikidata.py", "fetch_wikidata_zh.py", "fetch_worldbank.py", "build_grid.py", "build.py"]
 
 
 def main() -> int:

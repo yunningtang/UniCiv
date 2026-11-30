@@ -1,13 +1,25 @@
 // deck.gl map: MapView with no basemap (ocean = CSS background), H3 land grid colored by terrain and
 // tinted by territory, frontier/between-civ borders, city markers, city + civ labels.
 import { state, set, on, selKey } from './state.js';
-import { tok, mix, esc, fmtNum } from './util.js';
+import { tok, mix, esc, fmtNum, uname, cname, civName } from './util.js';
+import { t, lang } from './i18n.js';
 import { computeTerritory, isVisible } from './data.js';
 
 const TIER_R = { 1: 7.5, 2: 6, 3: 4.8, 4: 3.8, 5: 3 };
 const bucketOf = (z) => (z < 2.6 ? 0 : z < 3.8 ? 1 : 2);
 const OVERVIEW_LABELS = 18; // at the widest zoom, label the largest tier-1 cities only
-const cityText = (u) => (u.acronym && u.name.length > 26 ? u.acronym : u.name);
+// labels follow the language: the Chinese name when there is one, else the English name (or its acronym when long)
+const cityText = (u) => (lang === 'zh' && u.name_zh ? u.name_zh : u.acronym && u.name.length > 26 ? u.acronym : u.name);
+const civText = (D, iso) => { const c = D.countries[iso]; return lang === 'zh' && c?.name_zh ? c.name_zh : (c?.name || iso).toUpperCase(); };
+// estimated text width in em: CJK glyphs are about 1 em wide, Latin about 0.58 em (0.9 em for the spaced capitals of civ labels)
+const WIDE = /[\u1100-\u11ff\u2e80-\ua4cf\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
+function textEm(s, latin = 0.58) {
+  let w = 0;
+  for (const ch of s) w += WIDE.test(ch) ? 1.02 : latin;
+  return w;
+}
+const LABEL_FONT = 'Inter, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif';
+const CIV_FONT = 'Cinzel, "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif';
 
 /**
  * Screen-space label decluttering (deck.gl's CollisionFilterExtension hid nearly every label here):
@@ -39,7 +51,7 @@ export function freeMapRect(el) {
   const top = box('.topbar')?.bottom ?? 0;
   const mobile = matchMedia('(max-width: 767px)').matches;
   let x0 = 0, x1 = W, y0 = top, y1 = H;
-  for (const r of ['#left', '#right', '#explorer', ...(mobile ? ['#advisors'] : [])].map(box).filter(Boolean)) {
+  for (const r of ['#left', '#right', '#explorer', '#view', ...(mobile ? ['#advisors'] : [])].map(box).filter(Boolean)) {
     if (mobile || r.width > W * 0.6) y1 = Math.min(y1, r.top);          // bottom sheets / drawers
     else if (r.left < W / 2) x0 = Math.max(x0, r.right);                 // left panel
     else x1 = Math.min(x1, r.left);                                     // right panel
@@ -59,6 +71,7 @@ export function initMap(D, lensById, el, tooltipEl) {
     coastWater: [...tok('--coast-water'), 255], frontierNeutral: [...tok('--border-between'), 150], hexLine: [...tok('--hex-line'), 60], cityStroke: [...tok('--city-stroke'), 255],
     unknownStroke: [...tok('--unknown-stroke'), 255], label: [...tok('--label'), 255], outline: [...tok('--label-outline'), 255],
     between: [...tok('--border-between'), 230], highlight: [...tok('--highlight'), 255], hover: [...tok('--hover-ring'), 255],
+    group: [...tok('--gold-bright'), 255],
   };
   const baseColor = new Map(D.cells.map((c) => {
     const b = terrain[c.t] || terrainX;
@@ -115,9 +128,9 @@ export function initMap(D, lensById, el, tooltipEl) {
     if ((u || civ) && info.x != null) {
       const c = civ ? D.countries[civ.iso] : D.countries[u.country];
       tooltipEl.innerHTML = civ
-        ? `<b>${esc(c?.name || civ.iso)}</b><br>${esc(c?.civ || '')} civilization · ${c?.uni_count ?? '?'} cities`
-        : `<b>${esc(u.name)}</b><br>${esc(u.city || '')}${u.city ? ', ' : ''}${esc(c?.name || u.country)} · #${u.rank}<br>${fmtNum(u.works)} works · founded ${u.founded ?? 'unknown'}` +
-          (info.layer.id === 'land' ? '<br><span class="faint">territory</span>' : '');
+        ? `<b>${esc(cname(c, civ.iso))}</b><br>${esc(t('tooltip.civ', { civ: civName(c, civ.iso), n: c?.uni_count ?? '?' }))}`
+        : `<b>${esc(uname(u))}</b><br>${esc(u.city || '')}${u.city ? ', ' : ''}${esc(cname(c, u.country))} · #${u.rank}<br>${esc(t('tooltip.city', { works: fmtNum(u.works), founded: u.founded ?? t('unknown') }))}` +
+          (info.layer.id === 'land' ? `<br><span class="faint">${esc(t('tooltip.territory'))}</span>` : '');
       tooltipEl.hidden = false;
       const r = el.getBoundingClientRect();
       const x = Math.min(info.x + r.left + 14, window.innerWidth - 270);
@@ -163,6 +176,9 @@ export function initMap(D, lensById, el, tooltipEl) {
     let labelData = visible.filter((u) => u.tier <= maxLabelTier && terr.tileCap.get(u.h3) === u && !(selVisible && u.h3 === sel.h3 && u !== sel));
     if (b === 0) labelData = labelData.slice(0, OVERVIEW_LABELS);
     if (selVisible && !labelData.includes(sel)) labelData.push(sel);
+    // a highlighted group (alliance / wonder) labels its members at every zoom
+    const grp = state.group?.ids;
+    if (grp) for (const id of grp) { const g = D.byId.get(id); if (g && isVisible(g, state.year) && !labelData.includes(g)) labelData.push(g); }
     let civLabels = terr.labels.filter((l) => b < 2 || l.n > 3 || l.iso === civ);
     // declutter against the current view: selected first, then by rank / territory size
     const vp = new deck.WebMercatorViewport({ ...viewState, width: el.clientWidth, height: el.clientHeight });
@@ -172,17 +188,17 @@ export function initMap(D, lensById, el, tooltipEl) {
     const civSize = b === 0 ? 12 : b === 1 ? 15 : 18;
     // one occupancy list for both label kinds: country names win at the widest zoom, city names when zoomed in
     const taken = [];
-    const placeCities = () => (labelData = declutter([...labelData].sort((p, q) => (q === sel) - (p === sel) || p.rank - q.rank), (u) => {
+    const inGrp = (u) => (grp && grp.has(u.id) ? 1 : 0);
+    const placeCities = () => (labelData = declutter([...labelData].sort((p, q) => (q === sel) - (p === sel) || inGrp(q) - inGrp(p) || p.rank - q.rank), (u) => {
       const [x, y] = vp.project([u.lng, u.lat]);
       if (!onScreen(x, y)) return null;
       const sz = citySize(u), off = (TIER_R[u.tier] || 3) * radScaleOf(b) + 4;
-      return [x, y + off + sz * 0.6, cityText(u).length * sz * 0.58, sz * 1.25];
+      return [x, y + off + sz * 0.6, textEm(cityText(u)) * sz, sz * 1.25];
     }, taken));
     const placeCivs = () => (civLabels = declutter([...civLabels].sort((p, q) => (q.iso === civ) - (p.iso === civ) || q.n - p.n), (d) => {
       const [x, y] = vp.project(d.position);
       if (!onScreen(x, y)) return null;
-      const name = (D.countries[d.iso]?.name || d.iso);
-      return [x, y - 22, name.length * civSize * 0.9, civSize * 1.3];
+      return [x, y - 22, textEm(civText(D, d.iso), 0.9) * civSize, civSize * 1.3];
     }, taken));
     if (b === 0) { placeCivs(); placeCities(); } else { placeCities(); placeCivs(); }
     const civLens = state.lens === 'civ';
@@ -190,6 +206,7 @@ export function initMap(D, lensById, el, tooltipEl) {
     const hl = [];
     if (sel && isVisible(sel, state.year)) hl.push({ u: sel, c: T.highlight, r: 6 });
     if (hov && hov !== sel) hl.push({ u: hov, c: T.hover, r: 5 });
+    const grpData = grp ? [...grp].map((id) => D.byId.get(id)).filter((g) => g && isVisible(g, state.year)) : [];
 
     deckgl.setProps({
       layers: [
@@ -223,18 +240,23 @@ export function initMap(D, lensById, el, tooltipEl) {
           getRadius: (d) => (TIER_R[d.u.tier] || 3) * radScale + d.r, filled: false, stroked: true, lineWidthUnits: 'pixels', getLineWidth: 2.5,
           getLineColor: (d) => d.c, pickable: false, updateTriggers: { getRadius: [sk, state.hover, b] },
         }),
+        new deck.ScatterplotLayer({
+          id: 'group', data: grpData, getPosition: (u) => [u.lng, u.lat], radiusUnits: 'pixels',
+          getRadius: (u) => (TIER_R[u.tier] || 3) * radScale + 4, filled: false, stroked: true, lineWidthUnits: 'pixels', getLineWidth: 2,
+          getLineColor: T.group, pickable: false, updateTriggers: { getRadius: [b] },
+        }),
         new deck.TextLayer({
           id: 'city-labels', data: labelData, getPosition: (u) => [u.lng, u.lat], getText: cityText,
           getSize: (u) => (u.tier === 1 ? 13 : 11.5), getColor: T.label, getPixelOffset: (u) => [0, (TIER_R[u.tier] || 3) * radScale + 4],
-          getTextAnchor: 'middle', getAlignmentBaseline: 'top', fontFamily: 'Inter, system-ui, sans-serif', fontWeight: 600,
+          getTextAnchor: 'middle', getAlignmentBaseline: 'top', fontFamily: LABEL_FONT, fontWeight: 600,
           characterSet: 'auto', fontSettings: { sdf: true, fontSize: 64, buffer: 6 }, outlineWidth: 3, outlineColor: T.outline, pickable: false,
         }),
         new deck.TextLayer({
           id: 'civ-labels', data: civLabels, getPosition: (d) => d.position,
-          getText: (d) => (D.countries[d.iso]?.name || d.iso).toUpperCase(),
+          getText: (d) => civText(D, d.iso),
           getSize: b === 0 ? 12 : b === 1 ? 15 : 18,
           getColor: (d) => [...mix(D.countries[d.iso]?.color || [200, 200, 200], [255, 255, 255], 0.35), d.iso === civ ? 255 : 220],
-          getTextAnchor: 'middle', getAlignmentBaseline: 'center', fontFamily: 'Cinzel, Georgia, serif', fontWeight: 700,
+          getTextAnchor: 'middle', getAlignmentBaseline: 'center', fontFamily: CIV_FONT, fontWeight: 700,
           characterSet: 'auto', fontSettings: { sdf: true, fontSize: 64, buffer: 6 }, outlineWidth: 4, outlineColor: T.outline,
           getPixelOffset: [0, -22], pickable: true, updateTriggers: { getColor: [civ] },
         }),
@@ -247,7 +269,8 @@ export function initMap(D, lensById, el, tooltipEl) {
       terr = computeTerritory(D, s.year);
       visible = D.unis.filter((u) => isVisible(u, s.year));
     }
-    if (s.year !== prev.year || s.lens !== prev.lens || selKey(s.sel) !== selKey(prev.sel) || s.hover !== prev.hover || s.zoomBucket !== prev.zoomBucket) render();
+    if (s.year !== prev.year || s.lens !== prev.lens || selKey(s.sel) !== selKey(prev.sel) || s.hover !== prev.hover || s.zoomBucket !== prev.zoomBucket
+      || s.lang !== prev.lang || s.group !== prev.group) render();
   });
 
   /** Fly so that (lng, lat) lands in the middle of the map area left free by panels and bottom sheets. */
@@ -265,6 +288,23 @@ export function initMap(D, lensById, el, tooltipEl) {
       transitionDuration: 900, transitionInterpolator: new deck.FlyToInterpolator({ speed: 2 }) };
     deckgl.setProps({ initialViewState: viewState });
   }
+  /** Fit a set of universities into the free map area. */
+  function fitTo(us) {
+    if (!us.length) return;
+    if (us.length === 1) { flyTo(us[0].lng, us[0].lat, 5); return; }
+    try {
+      const f = freeMapRect(el);
+      const lng = us.map((u) => u.lng), lat = us.map((u) => u.lat);
+      const pad = 40;
+      const fit = new deck.WebMercatorViewport({ width: f.W, height: f.H }).fitBounds(
+        [[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]],
+        { padding: { left: f.x0 + pad, right: f.W - f.x1 + pad, top: f.y0 + pad, bottom: f.H - f.y1 + pad }, maxZoom: 6 });
+      if (!Number.isFinite(fit.zoom)) return;
+      viewState = { ...viewState, longitude: fit.longitude, latitude: fit.latitude, zoom: Math.max(viewState.minZoom, Math.min(6, fit.zoom)),
+        transitionDuration: 900, transitionInterpolator: new deck.FlyToInterpolator({ speed: 2 }) };
+      deckgl.setProps({ initialViewState: viewState });
+    } catch (e) { /* keep the view */ }
+  }
   render();
-  return { flyTo, visibleCount: () => visible.length, civCount: () => terr.civCount, deck: deckgl };
+  return { flyTo, fitTo, visibleCount: () => visible.length, civCount: () => terr.civCount, deck: deckgl };
 }

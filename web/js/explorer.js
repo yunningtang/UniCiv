@@ -3,27 +3,33 @@
 import { state, set, on } from './state.js';
 import { $, esc, fmtNum, fmtPct, rgb, tok } from './util.js';
 import { getPath, isVisible } from './data.js';
+import { t } from './i18n.js';
+import { uname } from './util.js';
 
 export function initExplorer(D, lensById) {
   const ctry = (k) => (u) => D.countries[u.country]?.[k] ?? null;
   const COLS = [
-    ['rank', 'Rank', 'rank'], ['works', 'Works', 'works'], ['cites', 'Citations', 'cites'], ['h_index', 'h-index', 'h_index'],
-    ['i10', 'i10-index', 'i10'], ['mean_citedness_2y', '2-yr mean citedness', 'mean_citedness_2y'],
-    ['oa_share', 'Open-access share', 'oa_share', fmtPct], ['growth', 'Growth (3y/3y)', 'growth', (v) => v.toFixed(2)],
-    ['founded', 'Founded', 'founded', (v) => String(v)], ['students', 'Students', 'students'], ['staff', 'Staff', 'staff'],
-    ['endowment_usd', 'Endowment (USD)', 'endowment_usd'], ['laureates', 'Laureates', 'lt'],
-    ['science', 'Science yield', 'yields.science'], ['production', 'Production yield', 'yields.production'],
-    ['gold', 'Gold yield', 'yields.gold'], ['food', 'Food yield', 'yields.food'], ['culture', 'Culture yield', 'yields.culture'],
-    ['tier', 'Tier', 'tier'], ['c_tert', 'Country tertiary enrollment %', ctry('tertiary_enrollment')],
-    ['c_rd', 'Country R&D % GDP', ctry('rd_pct_gdp')], ['c_gdp', 'Country GDP per capita', ctry('gdp_pc_usd')],
-  ].map(([key, label, path, fmt]) => ({ key, label, get: (u) => getPath(u, path), fmt: fmt || ((v) => fmtNum(v)) }));
+    ['rank', 'rank'], ['works', 'works'], ['cites', 'cites'], ['h_index', 'h_index'],
+    ['i10', 'i10'], ['mean_citedness_2y', 'mean_citedness_2y'], ['cites_per_work', 'cpw', (v) => v.toFixed(1)],
+    ['oa_share', 'oa_share', fmtPct], ['growth', 'growth', (v) => v.toFixed(2)],
+    ['founded', 'founded', (v) => String(v)], ['age', 'age', (v) => String(Math.round(v))], ['students', 'students'], ['staff', 'staff'],
+    ['endowment_usd', 'endowment_usd'], ['laureates', 'lt'],
+    ['science', 'yields.science'], ['production', 'yields.production'],
+    ['gold', 'yields.gold'], ['food', 'yields.food'], ['culture', 'yields.culture'],
+    ['tier', 'tier'], ['rank_country', 'rankC'], ['c_tert', ctry('tertiary_enrollment')],
+    ['c_rd', ctry('rd_pct_gdp')], ['c_gdp', ctry('gdp_pc_usd')],
+  ].map(([key, path, fmt]) => ({ key, get label() { return t('col.' + key); }, get: (u) => getPath(u, path), fmt: fmt || ((v) => fmtNum(v)) }));
   const byKey = new Map(COLS.map((c) => [c.key, c]));
   const TABLE = ['rank', 'works', 'cites', 'h_index', 'founded', 'oa_share', 'growth', 'students', 'laureates'];
 
   const el = { root: $('#explorer'), x: $('#ex-x'), y: $('#ex-y'), lx: $('#ex-logx'), ly: $('#ex-logy'), vis: $('#ex-visible'),
     canvas: $('#ex-canvas'), table: $('#ex-table'), count: $('#ex-count') };
-  const opts = COLS.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('');
-  el.x.innerHTML = opts; el.y.innerHTML = opts;
+  const fillOptions = () => {
+    const vx = el.x.value || 'works', vy = el.y.value || 'cites';
+    const opts = COLS.map((c) => `<option value="${c.key}">${esc(c.label)}</option>`).join('');
+    el.x.innerHTML = opts; el.y.innerHTML = opts; el.x.value = vx; el.y.value = vy;
+  };
+  fillOptions();
   el.x.value = 'works'; el.y.value = 'cites'; el.lx.checked = true; el.ly.checked = true;
 
   let sortKey = 'rank', sortDir = 1, rows = [], pts = [];
@@ -50,8 +56,8 @@ export function initExplorer(D, lensById) {
     const data = rows.map((u) => [u, tx(cx.get(u)), ty(cy.get(u))]).filter((d) => d[1] != null && d[2] != null);
     const M = { l: 52, r: 12, t: 12, b: 34 };
     const ink = rgb(tok('--ink-muted')), faint = rgb(tok('--panel-border-soft'));
-    g.font = '11px Inter, sans-serif'; g.fillStyle = ink;
-    if (!data.length) { g.fillText('No cities with both values.', M.l, H / 2); pts = []; return; }
+    g.font = '11px Inter, "Noto Sans SC", "Microsoft YaHei", sans-serif'; g.fillStyle = ink;
+    if (!data.length) { g.fillText(t('ex.none'), M.l, H / 2); pts = []; return; }
     let [x0, x1] = [Math.min(...data.map((d) => d[1])), Math.max(...data.map((d) => d[1]))];
     let [y0, y1] = [Math.min(...data.map((d) => d[2])), Math.max(...data.map((d) => d[2]))];
     if (x0 === x1) { x0 -= 1; x1 += 1; } if (y0 === y1) { y0 -= 1; y1 += 1; }
@@ -63,8 +69,8 @@ export function initExplorer(D, lensById) {
     for (const t of niceTicks(x0, x1, lx)) { const X = sx(t); g.beginPath(); g.moveTo(X, M.t); g.lineTo(X, H - M.b); g.stroke(); g.fillText(cx.fmt(lx ? Math.pow(10, t) : t), X, H - M.b + 14); }
     g.textAlign = 'right';
     for (const t of niceTicks(y0, y1, ly)) { const Y = sy(t); g.beginPath(); g.moveTo(M.l, Y); g.lineTo(W - M.r, Y); g.stroke(); g.fillText(cy.fmt(ly ? Math.pow(10, t) : t), M.l - 6, Y + 4); }
-    g.textAlign = 'center'; g.fillText(cx.label + (lx ? ' (log)' : ''), M.l + (W - M.l - M.r) / 2, H - 4);
-    g.save(); g.translate(12, M.t + (H - M.t - M.b) / 2); g.rotate(-Math.PI / 2); g.fillText(cy.label + (ly ? ' (log)' : ''), 0, 0); g.restore();
+    g.textAlign = 'center'; g.fillText(cx.label + (lx ? ` (${t('ex.log')})` : ''), M.l + (W - M.l - M.r) / 2, H - 4);
+    g.save(); g.translate(12, M.t + (H - M.t - M.b) / 2); g.rotate(-Math.PI / 2); g.fillText(cy.label + (ly ? ` (${t('ex.log')})` : ''), 0, 0); g.restore();
     // points
     const L = lensById.get(state.lens);
     pts = data.map(([u, a, b]) => ({ u, X: sx(a), Y: sy(b) }));
@@ -72,7 +78,7 @@ export function initExplorer(D, lensById) {
     for (const p of pts) { g.fillStyle = rgb(L.cityColor(p.u)); g.beginPath(); g.arc(p.X, p.Y, p.u.tier <= 2 ? 3.6 : 2.6, 0, 7); g.fill(); }
     g.globalAlpha = 1;
     const ring = (id, color, r) => { const p = pts.find((q) => q.u.id === id); if (!p) return; g.strokeStyle = color; g.lineWidth = 2; g.beginPath(); g.arc(p.X, p.Y, r, 0, 7); g.stroke();
-      g.fillStyle = rgb(tok('--ink')); g.textAlign = 'left'; g.fillText(p.u.name, Math.min(p.X + r + 4, W - 160), p.Y - r); };
+      g.fillStyle = rgb(tok('--ink')); g.textAlign = 'left'; g.fillText(uname(p.u), Math.min(p.X + r + 4, W - 160), p.Y - r); };
     if (state.sel?.type === 'city') ring(state.sel.id, rgb(tok('--highlight')), 7);
     if (state.hover) ring(state.hover, rgb(tok('--hover-ring')), 6);
   }
@@ -89,21 +95,21 @@ export function initExplorer(D, lensById) {
   // ---------- table ----------
   const MAX_ROWS = 300;
   function drawTable() {
-    const cols = [{ key: 'name', label: 'University' }, ...TABLE.map((k) => byKey.get(k))];
+    const cols = [{ key: 'name', label: t('ex.university') }, ...TABLE.map((k) => byKey.get(k))];
     const extra = [el.x.value, el.y.value].filter((k) => !TABLE.includes(k));
     for (const k of extra) cols.push(byKey.get(k));
     const thead = el.table.tHead, tbody = el.table.tBodies[0];
-    thead.innerHTML = '<tr><th data-k="country">Civ</th>' + cols.map((c) => `<th data-k="${c.key}" class="${c.key === sortKey ? 'sorted' : ''}">${esc(c.label)}${c.key === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
-    const val = (u, k) => (k === 'name' ? u.name : k === 'country' ? u.country : byKey.get(k).get(u));
+    thead.innerHTML = `<tr><th data-k="country">${esc(t('ex.civ'))}</th>` + cols.map((c) => `<th data-k="${c.key}" class="${c.key === sortKey ? 'sorted' : ''}">${esc(c.label)}${c.key === sortKey ? (sortDir > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('') + '</tr>';
+    const val = (u, k) => (k === 'name' ? uname(u) : k === 'country' ? u.country : byKey.get(k).get(u));
     const sorted = rows.slice().sort((a, b) => {
       const va = val(a, sortKey), vb = val(b, sortKey);
       if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1;
       return (typeof va === 'string' ? va.localeCompare(vb) : va - vb) * sortDir;
     });
     const selId = state.sel?.type === 'city' ? state.sel.id : null;
-    tbody.innerHTML = sorted.slice(0, MAX_ROWS).map((u) => `<tr data-id="${u.id}" class="${u.id === selId ? 'sel' : ''}${u.id === state.hover ? ' hl' : ''}"><td>${esc(u.country)}</td><td title="${esc(u.name)}">${esc(u.name)}</td>` +
+    tbody.innerHTML = sorted.slice(0, MAX_ROWS).map((u) => `<tr data-id="${u.id}" class="${u.id === selId ? 'sel' : ''}${u.id === state.hover ? ' hl' : ''}"><td>${esc(u.country)}</td><td title="${esc(uname(u))}">${esc(uname(u))}</td>` +
       cols.slice(1).map((c) => { const v = c.get(u); return `<td>${v == null ? '—' : esc(c.fmt(v))}</td>`; }).join('') + '</tr>').join('');
-    el.count.textContent = `${rows.length} cities${rows.length > MAX_ROWS ? ` (table shows top ${MAX_ROWS} by sort)` : ''}`;
+    el.count.textContent = t('ex.count', { n: rows.length }) + (rows.length > MAX_ROWS ? t('ex.countMore', { n: MAX_ROWS }) : '');
   }
   el.table.tHead.addEventListener('click', (e) => {
     const th = e.target.closest('th'); if (!th) return;
@@ -134,6 +140,6 @@ export function initExplorer(D, lensById) {
       if (s.sel !== prev.sel && s.sel?.type === 'city') tbody.querySelector(`tr[data-id="${s.sel.id}"]`)?.scrollIntoView({ block: 'nearest' });
     }
   });
-  return { open() { el.root.hidden = false; document.body.classList.add('explorer-open'); requestAnimationFrame(refresh); },
+  return { relabel() { fillOptions(); refresh(); }, open() { el.root.hidden = false; document.body.classList.add('explorer-open'); requestAnimationFrame(refresh); },
     close() { el.root.hidden = true; document.body.classList.remove('explorer-open'); }, isOpen };
 }

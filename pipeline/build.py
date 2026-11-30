@@ -1,11 +1,12 @@
 """Merge the per-source interim files into the site's web/data/*.json (contract: SPEC.md).
 
 Inputs
-  data/interim/openalex.json, wikidata.json, worldbank.json, grid.json, grid_rules.json
+  data/interim/openalex.json, openalex_images.json, wikidata.json, wikidata_zh.json, laureates.json,
+  worldbank.json, grid.json, grid_rules.json
   data/raw/openalex/*.json          (cached OpenAlex pages; used to re-derive field counts per topic)
-  pipeline/curated/alliances.json, fields_meta.json, civ_names.json
+  pipeline/curated/alliances.json, fields_meta.json, civ_names.json, zh.json (hand-written Chinese texts)
 Outputs
-  web/data/universities.json, countries.json, grid.json, fields.json, alliances.json,
+  web/data/universities.json, countries.json, grid.json, fields.json, alliances.json, people.json,
   wonders.json, meta.json
 
 Every rule used to turn numbers into game concepts is written down in RULES below and copied
@@ -24,6 +25,17 @@ from collections import Counter, defaultdict
 import h3
 
 from common import CURATED, INTERIM, WEB_DATA, cache_date, get_cached, read_json, short_id, write_json
+
+try:  # Wikidata's zh fallback chain sometimes yields traditional characters; the site's Chinese UI is simplified
+    from opencc import OpenCC
+    _T2S = OpenCC("t2s")
+except ImportError:  # pip install opencc-python-reimplemented
+    _T2S = None
+
+
+def s2(text):
+    """Traditional -> simplified Chinese (no-op without opencc or for None)."""
+    return _T2S.convert(text) if (text and _T2S) else text
 
 BUILT = datetime.date.today().isoformat()   # build date stamped into meta.json
 # OpenAlex counts_by_year includes the (partial) year the data was retrieved in; the year before is the
@@ -100,7 +112,29 @@ RULES = {
     "country_color": f"The {N_FIXED_COLOURS} civilizations with the most universities each get their own palette colour (none of the very light ones), "
                      "chosen greedily to differ most from already coloured neighbours; the rest use greedy graph colouring: civilizations "
                      "whose territories touch, or come within 6 H3 cells, get the most different palette colour available.",
+    # ---- v2
+    "rank_country": f"Rank by spike-adjusted works among the universities of the same country; n_country is the country's number of universities among the {N}.",
+    "rank_cites": f"Global ranks among the {N} by citations (rank_cites) and by h-index (rank_h).",
+    "cites_per_work": "Citations / works (OpenAlex, all years).",
+    "oa_by_year": f"Open-access share of works per year {LAST_COMPLETE_YEAR - 9}-{LAST_COMPLETE_YEAR}; null in spike years.",
+    "cites_by_year": f"Citations received per year {LAST_COMPLETE_YEAR - 9}-{LAST_COMPLETE_YEAR} (OpenAlex counts_by_year).",
+    "similar": "The 6 universities with the most similar field profile (cosine similarity of field shares) among those within 0.5 log10 "
+               "(about 3.2x) of its spike-adjusted works; universities of every country count equally; system records excluded.",
+    "image": "Logo priority: Wikidata logo (P154, else seal P158, else coat of arms P94) > OpenAlex image (from Wikimedia Commons) > Wikidata image (P18, often a campus photo); "
+             "images are thumbnails linked from Wikimedia Commons. image_kind: 'logo' for P154/P158/P94; for the OpenAlex image 'photo' if it is the "
+             "Wikidata P18 file, else 'logo' if it is an SVG or its file name has a logo word (logo, seal, crest, emblem, coat of arms, shield...), else 'photo'.",
+    "motto": "Motto from Wikidata P1451, Chinese preferred, then English, then any language; motto_lang is its language code.",
+    "names_zh": "Chinese names are Wikidata Chinese labels, fallback zh-cn > zh-hans > zh > zh-hant > zh-tw > zh-hk; a traditional-only label is kept; "
+                "without a Chinese label the English name is shown.",
+    "country_fields": "Country field shares: the universities' field shares weighted by their spike-adjusted works; districts by the same rule as universities (RCA vs the world).",
+    "country_oa": "Country open-access share and citations per work pool the universities (sum of OA works / sum of works; sum of citations / sum of works).",
+    "country_ranks": "Ranks among countries by works, citations, laureates and number of universities (1 = most).",
+    "founded_by_decade": "Histogram of the country's universities by founding decade, known founding years only.",
+    "people": f"people.json lists every laureate linked to one of the {N}: names (en/zh), awards, the specific prize, award years and universities.",
 }
+RISING_FROM = 1990
+SIMILAR_N = 6
+SIMILAR_LOG_WINDOW = 0.5
 
 
 # ---------------------------------------------------------------------------- helpers
@@ -240,6 +274,38 @@ PALETTE = ["#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#42d4f4", "#f
            "#7fb3ff", "#d4a017"]
 
 
+# Design colours for the alliance lens (not data), in alliances.json order.
+ALLIANCE_COLORS = [[46, 139, 87], [200, 60, 80], [230, 80, 70], [255, 200, 40], [220, 40, 40], [70, 120, 230],
+                   [60, 110, 200], [0, 190, 200], [190, 90, 230], [240, 140, 50]]
+
+
+LOGO_WORDS = re.compile(r"logo|seal|crest|emblem|coat|arms|shield|wordmark|insignia|badge|escudo|wappen|siegel|brasão|blason|标|徽", re.I)
+
+
+def _commons_file(url):
+    import urllib.parse
+    if not url:
+        return None
+    tail = url.split("/file/")[-1] if "/file/" in url else url.split("FilePath/")[-1]
+    return urllib.parse.unquote(tail.split("&")[0].split("?")[0]).replace(" ", "_").lower()
+
+
+def oa_image_kind(oa_url, wd_photo):
+    """OpenAlex copies a Wikidata image without saying which: the P18 photo -> 'photo'; otherwise an SVG or a
+    file name with a logo word -> 'logo', else 'photo'."""
+    f = _commons_file(oa_url) or ""
+    if wd_photo and f == _commons_file(wd_photo):
+        return "photo"
+    return "logo" if f.endswith(".svg") or LOGO_WORDS.search(f) else "photo"
+
+
+def fmt(template, params):
+    """Fill a hand-written zh template from curated/zh.json with the numbers the English text uses."""
+    if isinstance(template, dict):
+        return {k: fmt(v, params) for k, v in template.items()}
+    return template.format(**params) if isinstance(template, str) else template
+
+
 def palette():
     return [[int(h[i:i + 2], 16) for i in (1, 3, 5)] for h in PALETTE]
 
@@ -258,6 +324,8 @@ def k_for_tier(t):
 # ---------------------------------------------------------------------------- build
 
 def main():
+    import sys
+    sys.stdout.reconfigure(encoding="utf-8")
     oa = read_json(INTERIM / "openalex.json")
     wd = read_json(INTERIM / "wikidata.json")
     wb = read_json(INTERIM / "worldbank.json")
@@ -267,6 +335,10 @@ def main():
     alliances_cur = read_json(CURATED / "alliances.json")
     fields_meta = read_json(CURATED / "fields_meta.json")
     civ_names = read_json(CURATED / "civ_names.json")
+    zh = read_json(CURATED / "zh.json")
+    wdzh = read_json(INTERIM / "wikidata_zh.json")
+    laur_people = read_json(INTERIM / "laureates.json")
+    oa_images = read_json(INTERIM / "openalex_images.json")
 
     oa, deduped = select_universe(oa)
     land = {h for h, _ in grid["cells"]}
@@ -358,8 +430,33 @@ def main():
             "faith": 8 if w.get("religion") else 0,
         }
         lc = w.get("laureate_counts") or {}
-        gp = [{"name": l["name"], "award": l["award"], "year": l.get("year"), "rel": l.get("rel")}
+        gp = [{"name": l["name"], "award": l["award"], "year": l.get("year"), "rel": l.get("rel"), "id": l.get("wikidata")}
               for l in (w.get("laureates") or [])[:12]]
+        # ---- v2 per-university extras
+        z = wdzh["unis"].get(r.get("wikidata") or "", {})
+        oai = oa_images.get(r["id"]) or [None, None]
+        if z.get("logo"):
+            image, image_kind = z["logo"], "logo"
+        elif oai[0] or oai[1]:
+            image, image_kind = oai[0] or oai[1], oa_image_kind(oai[1] or oai[0], z.get("photo"))
+        elif z.get("photo"):
+            image, image_kind = z["photo"], "photo"
+        else:
+            image, image_kind = None, None
+        oa_by_year = [[y, (None if (y in spikes or not cby.get(y, (0,))[0]) else round(cby[y][1] / cby[y][0], 3))]
+                      for y in range(L - 9, L + 1)]
+        cites_by_year = [[y, cby.get(y, (0, 0, 0))[2]] for y in range(L - 9, L + 1)]
+        lids = []
+        for l in w.get("laureates") or []:
+            if l.get("wikidata") and l["wikidata"] not in lids:
+                lids.append(l["wikidata"])
+        motto_lang = z.get("motto_lang")
+        v2 = {"name_zh": s2(z.get("name_zh")), "desc_zh": s2(z.get("desc_zh")), "desc_en": z.get("desc_en"),
+              "image": image, "image_kind": image_kind,
+              "motto": s2(z.get("motto")) if (motto_lang or "").startswith("zh") else z.get("motto"), "motto_lang": motto_lang,
+              "cites_per_work": round(r["cites"] / r["works"], 1) if r.get("cites") is not None and r.get("works") else None,
+              "oa_by_year": oa_by_year, "cites_by_year": cites_by_year, "laureate_ids": lids,
+              "_oa5": (sum(cby[y][1] for y in v5), w5)}
         unis.append({
             "id": r["id"], "rank": rank, "name": r["name"], "acronym": r.get("acronym"),
             "country": r.get("country"), "city": r.get("city"),
@@ -378,9 +475,35 @@ def main():
             "fields": fields_out, "districts": districts,
             "alliances": [], "yields": yields, "wonders": [], "tier": tier,
             **({"system": True} if SYSTEM_RE.search(r["name"] or "") else {}),
+            **v2,
             "_laureate_keys": [(l.get("wikidata") or l["name"], l["award"]) for l in (w.get("laureates") or [])],
         })
     by_id = {u["id"]: u for u in unis}
+
+    # --- v2 ranks: within country, by citations, by h-index
+    by_country = defaultdict(list)
+    for u in unis:   # unis are in rank (works_adj) order
+        by_country[u["country"]].append(u)
+    for us in by_country.values():
+        for k, u in enumerate(us):
+            u["rank_country"], u["n_country"] = k + 1, len(us)
+    for key, field in (("cites", "rank_cites"), ("h_index", "rank_h")):
+        for k, u in enumerate(sorted(unis, key=lambda u: (-(u[key] or 0), u["rank"]))):
+            u[field] = k + 1
+
+    # --- v2 similar universities: cosine of field shares among those within SIMILAR_LOG_WINDOW log10 of works_adj
+    import numpy as np
+    M = np.array([[u["fields"].get(f, 0.0) for f in field_ids] for u in unis])
+    M = M / np.maximum(np.linalg.norm(M, axis=1, keepdims=True), 1e-12)
+    lw = np.log10(np.maximum(1, np.array([u["works_adj"] for u in unis], dtype=float)))
+    is_sys = np.array([bool(u.get("system")) for u in unis])
+    S = M @ M.T
+    for k, u in enumerate(unis):
+        ok = (np.abs(lw - lw[k]) <= SIMILAR_LOG_WINDOW) & ~is_sys
+        ok[k] = False
+        idx = np.where(ok)[0]
+        best = idx[np.argsort(-S[k, idx], kind="stable")[:SIMILAR_N]]
+        u["similar"] = [unis[j]["id"] for j in best]
 
     # --- alliances: curated ROR -> OpenAlex id
     by_ror = {u["ror"]: u for u in unis if u["ror"]}
@@ -398,7 +521,9 @@ def main():
             if u["id"] not in members:
                 members.append(u["id"])
                 u["alliances"].append(aid)
-        alliances[aid] = {"name": a["name"], "country": a.get("country"), "source": a["source"],
+        alliances[aid] = {"name": a["name"], "name_zh": (zh["alliances"].get(aid) or {}).get("name_zh"),
+                          "color": ALLIANCE_COLORS[len(alliances) % len(ALLIANCE_COLORS)],
+                          "country": a.get("country"), "source": a["source"],
                           "verified": a.get("verified", True), "members": members,
                           "curated_members": len(a["members"])}
         if a.get("checked_against"):
@@ -430,6 +555,33 @@ def main():
         "most-open": {"name": "Lighthouse of Alexandria", "rule": f"Top 10 by open-access share {LAST_COMPLETE_YEAR - 4}-{LAST_COMPLETE_YEAR}, works >= 20000",
                       "members": top(lambda u: u["oa_share"], pred=lambda u: u["works"] >= 20000)},
     }
+    # --- v2: params for the zh templates, new wonders, zh names / rules
+    L = LAST_COMPLETE_YEAR
+    P = {"N": N, "RES": RES, "SPIKE_MAX_RUN": SPIKE_MAX_RUN, "SPIKE_FIRST_YEAR": SPIKE_FIRST_YEAR, "L": L,
+         "L2": L - 2, "L3": L - 3, "L4": L - 4, "L5": L - 5, "L9": L - 9, "SPIKE_FACTOR": SPIKE_FACTOR,
+         "SPIKE_MIN_EXCESS": SPIKE_MIN_EXCESS, "DATA_YEAR": DATA_YEAR, "GROWTH_MIN_YEAR": GROWTH_MIN_BASE // 3,
+         "ARTIFACT_MIN_WORKS": f"{ARTIFACT_MIN_WORKS:,}", "ARTIFACT_PCT": int(ARTIFACT_TOPIC_SHARE * 100),
+         "DISTRICT_MIN_RCA": DISTRICT_MIN_RCA, "DISTRICT_MIN_PCT": int(DISTRICT_MIN_SHARE * 100),
+         "CULTURE_AGE_CAP": CULTURE_AGE_CAP, "N_FIXED_COLOURS": N_FIXED_COLOURS, "RISING_FROM": RISING_FROM,
+         "median_cover": f"{statistics.median(listed_cover):.0%}", "n_dropped": len(dropped_topics), "n_spiky": n_spiky,
+         "deduped": "、".join(f"{d['name']}（{d['id']}）" for d in deduped) or "无",
+         "zh_uni_pct": f"{sum(1 for u in unis if u['name_zh']) / len(unis):.0%}"}
+    rules_zh = fmt(zh["rules"], P)
+    P.update({"yield_science": rules_zh["yields"]["science"], "districts": rules_zh["districts"],
+              "oa_share": rules_zh["oa_share"], "growth": rules_zh["growth"], "laureates": rules_zh["laureates"],
+              "cites_per_work": rules_zh["cites_per_work"]})
+    new_w = {
+        "most-cited": top(lambda u: u["cites"]),
+        "highest-impact": top(lambda u: u["cites_per_work"], pred=lambda u: u["works"] >= 20000),
+        "largest-student-body": top(lambda u: u["students"]),
+        "rising-stars": top(lambda u: u["works_adj"], pred=lambda u: u["founded"] is not None and u["founded"] >= RISING_FROM),
+    }
+    for wid, members in new_w.items():
+        we = zh["wonders_en"][wid]
+        wonders[wid] = {"name": we["name"], "rule": fmt(we["rule"], P), "members": members}
+    for wid, wnd in wonders.items():
+        wz = zh["wonders"][wid]
+        wnd["name_zh"], wnd["rule_zh"] = wz["name_zh"], fmt(wz["rule_zh"], P)
     for wid, wnd in wonders.items():
         for m in wnd["members"]:
             by_id[m]["wonders"].append(wid)
@@ -466,6 +618,39 @@ def main():
                           "cites": sum(u["cites"] or 0 for u in us), "laureates": len(laur),
                           **{k: (r3(v) if isinstance(v, float) else v) for k, v in wbf.items()},
                           "wb_year": wy, "civ_source": civ_src, "in_world_bank": bool(src)}
+        # ---- v2 country extras
+        zc = wdzh["countries"].get(iso) or {}
+        name_zh = s2(zh["countries"]["name_zh"].get(iso)
+                     or zc.get(name_qid) or (zc[min(zc, key=lambda q: int(q[1:]))] if zc else None))
+        wsum = sum(u["works_adj"] for u in us) or 1
+        cf = {f: sum(u["fields"].get(f, 0) * u["works_adj"] for u in us) / wsum for f in field_ids}
+        cd = []
+        for f, sh in cf.items():
+            g = global_share.get(f) or 0
+            if g and sh >= DISTRICT_MIN_SHARE and sh / g >= DISTRICT_MIN_RCA:
+                cd.append((sh * math.log(sh / g), {"field": f, "rca": round(sh / g, 2)}))
+        cd.sort(key=lambda x: -x[0])
+        oa_n, oa_d = sum(u["_oa5"][0] for u in us), sum(u["_oa5"][1] for u in us)
+        known = [u for u in us if u["founded"] is not None]
+        lids = []
+        for u in us:
+            for q in u["laureate_ids"]:
+                if q not in lids:
+                    lids.append(q)
+        countries[iso].update({
+            "name_zh": name_zh, "civ_zh": zh["countries"]["civ_zh"].get(iso) or name_zh,
+            "top_unis": [u["id"] for u in us[:10]],
+            "fields": {f: round(v, 3) for f, v in sorted(cf.items(), key=lambda kv: -kv[1]) if round(v, 3) > 0},
+            "districts": [d for _, d in cd[:3]],
+            "oa_share": round(oa_n / oa_d, 3) if oa_d else None,
+            "cites_per_work": round(countries[iso]["cites"] / countries[iso]["works"], 1) if countries[iso]["works"] else None,
+            "founded_by_decade": sorted([d, c] for d, c in Counter(u["founded"] // 10 * 10 for u in known).items()),
+            "oldest_uni": min(known, key=lambda u: (u["founded"], -u["works_adj"]))["id"] if known else None,
+            "laureate_ids": lids,
+        })
+    for key in ("works", "cites", "laureates", "uni_count"):
+        for k, iso in enumerate(sorted(countries, key=lambda c: (-countries[c][key], c))):
+            countries[iso].setdefault("ranks", {})[key] = k + 1
 
     # --- country adjacency from territory (as the site draws it) + proximity
     owner = {}
@@ -510,6 +695,7 @@ def main():
 
     for u in unis:
         u.pop("_laureate_keys")
+        u.pop("_oa5")
 
     # --- fields.json
     fields = {}
@@ -519,6 +705,49 @@ def main():
                            "district": fm.get("district"), "icon": fm.get("icon"), "color": fm.get("color"),
                            "global_share": global_share[f["id"]],
                            "source": fm.get("source") or f"https://openalex.org/fields/{f['id']}"}
+        fz = zh["fields"][f["id"]]
+        fields[f["id"]].update({"name_zh": fz["name_zh"], "district_zh": fz["district_zh"], "desc": fz["desc"],
+                                "desc_zh": fz["desc_zh"], "domain_zh": zh["domains"].get(f["domain"])})
+
+    # --- people.json: every laureate linked to one of the universities
+    by_qid = defaultdict(list)
+    for u in unis:
+        if u["wikidata"]:
+            by_qid[u["wikidata"]].append(u["id"])
+    prize_names = {q: dict(v) for q, v in wdzh["prizes"].items()}
+    for q, v in zh["prizes"].items():
+        prize_names.setdefault(q, {}).update({k: x for k, x in v.items() if x})
+    people = {}
+    for pid, p in sorted(laur_people.items(), key=lambda kv: int(kv[0][1:])):
+        pu = []
+        for q, rel in p["unis"].items():
+            for oid in by_qid.get(q, []):
+                if all(x["id"] != oid for x in pu):
+                    pu.append({"id": oid, "rel": rel})
+        if not pu:
+            continue
+        pu.sort(key=lambda x: by_id[x["id"]]["rank"])
+        pz = wdzh["people"].get(pid) or {}
+        awards, years, prizes = [], {}, []
+        for award, prize, year in p["awards"]:
+            if award not in awards:
+                awards.append(award)
+            if year is not None and (award not in years or year < years[award]):
+                years[award] = year
+            pn = prize_names.get(prize, {})
+            prizes.append({"award": award, "prize": pn.get("en"), "prize_zh": pn.get("zh"), "year": year})
+        # the generic "2007 Nobel Peace Prize"-style items collapse onto the same names; keep one per (prize, year)
+        seen, uniq = set(), []
+        for x in prizes:
+            k = (x["prize"], x["year"])
+            if k not in seen:
+                seen.add(k)
+                uniq.append(x)
+        people[pid] = {"name": p["name"], "name_zh": s2(pz.get("name_zh")), "award": awards, "years": years,
+                       "prize": " / ".join(x["prize"] for x in uniq if x["prize"]) or None,
+                       "prize_zh": "、".join(x["prize_zh"] for x in uniq if x["prize_zh"]) or None,
+                       "prizes": uniq, "unis": pu,
+                       **({"image": pz["image"]} if pz.get("image") else {})}
 
     # --- meta.json
     sources = [
@@ -572,14 +801,55 @@ def main():
         "Universities with no founding year on Wikidata appear from 1950 on the timeline and are flagged.",
         "Wikidata rarely records religion (P140) for universities, so most church-founded schools show as secular/unknown.",
         "Students, staff and endowment are present for only part of the universities on Wikidata; missing values give 0 food/gold, not a measured zero.",
-        "Laureate counts include alumni and faculty and one hop from sub-units (colleges, institutes) to their parent; the Economics prize (Q47170) is not included.",
+        "Laureate counts include alumni and faculty and one hop from sub-units (colleges, institutes) to their parent. The Nobel Memorial Prize in Economic Sciences (Sveriges Riksbank Prize, Q47170) is technically not a Nobel Prize; it is counted as award 'nobel' here, as is common.",
         "World Bank values use each country's latest available year, so years differ across countries and indicators.",
         "Terrain grassland/plains/forest comes from latitude bands only (a coarse proxy, not land cover). " + str(grid_rules.get("caveat", "")),
         "Small islands that cover under 15% of an H3 cell and contain no cell centre are not land on the grid, unless a university sits there (its cell is always land).",
         "Ivy League, C9 and Big Ten membership was checked against Wikipedia, not an official machine-readable page.",
     ]
+    caveats += [
+        f"Chinese names are Wikidata labels: about {P['zh_uni_pct']} of the universities have one, the rest show the English name; some labels are traditional characters or unofficial renderings and were not checked by hand.",
+        "Logos and images are links to Wikimedia Commons (each file has its own license, see its file page); without a P154 logo or an OpenAlex image the P18 image is used, which may be a campus photo rather than a logo.",
+    ]
+    caveat_ids = ["coverage", "field_estimates", "artifacts", "spikes", "years", "arts_domain", "founding", "systems", "dedup",
+                  "affiliation", "no_founding", "religion", "partial_wd", "laureates", "worldbank", "terrain", "islands",
+                  "alliance_check", "names_zh", "images"]
+    assert len(caveat_ids) == len(caveats), (len(caveat_ids), len(caveats))
+    caveats_zh = [fmt(zh["caveats"][c], P) for c in caveat_ids]
+    sources.append({"id": "commons", "name": "Wikimedia Commons", "url": "https://commons.wikimedia.org",
+                    "license": "Various free licenses, per file (see each file page)",
+                    "used_for": "logos, campus and portrait images (hotlinked thumbnails, not copied)", "retrieved": None})
+    for src_ in sources:
+        src_["used_for_zh"] = zh["sources"].get(src_["id"])
+
+    def quantiles(vals, qs=(0.05, 0.25, 0.5, 0.75, 0.95)):
+        v = sorted(x for x in vals if x is not None and x > 0)
+        return [round(v[min(len(v) - 1, int(q * len(v)))], 1) for q in qs] if v else None
+    lenses += [
+        {"id": "impact", "name": "Citation impact", "description": RULES["cites_per_work"],
+         "legend": {"key": "cites_per_work", "scale": "log", "quantiles": quantiles(u["cites_per_work"] for u in unis)}},
+        {"id": "hindex", "name": "h-index", "description": "OpenAlex h-index: the largest h such that h works have at least h citations each.",
+         "legend": {"key": "h_index", "scale": "log", "quantiles": quantiles(u["h_index"] for u in unis)}},
+        {"id": "endowment", "name": "Endowment", "description": "Endowment in USD, Wikidata P6589 (USD values only); grey = unknown.",
+         "legend": {"key": "endowment_usd", "scale": "log", "quantiles": quantiles(u["endowment_usd"] for u in unis),
+                    "known": sum(1 for u in unis if u["endowment_usd"])}},
+        {"id": "alliance", "name": "Alliance membership", "description": "Colour of the university's alliance (the first listed if several); grey = none of the listed alliances.",
+         "legend": {"key": "alliances", "scale": "category",
+                    "items": [{"id": k, "name": a["name"], "name_zh": a["name_zh"], "color": a["color"], "n": len(a["members"])}
+                              for k, a in alliances.items()]}},
+        {"id": "age", "name": "University age", "description": f"Age = {DATA_YEAR} - founding year (earliest Wikidata P571); grey = unknown.",
+         "legend": {"key": "founded", "scale": "linear", "data_year": DATA_YEAR,
+                    "quantiles": quantiles(DATA_YEAR - u["founded"] for u in unis if u["founded"] is not None)}},
+    ]
+    for ln in lenses:
+        lz = zh["lenses"][ln["id"]]
+        ln["name_zh"], ln["description_zh"] = lz["name_zh"], fmt(lz["description_zh"], P)
+    glossary = zh["glossary"]
+    enums_zh = {k: zh[k] for k in ("awards", "rel", "religion", "yields", "terrain", "domains")}
     meta = {"built": BUILT, "n": len(unis), "global_field_share": global_share, "lenses": lenses,
             "sources": sources, "caveats": caveats, "rules": RULES,
+            "caveats_zh": caveats_zh, "rules_zh": rules_zh, "glossary": glossary, "enums_zh": enums_zh,
+            "data_year": DATA_YEAR, "last_complete_year": LAST_COMPLETE_YEAR,
             "yield_scales": {"cites": [cites_lo, cites_hi], "works": [works_lo, works_hi],
                              "endowment_usd": [end_lo, end_hi], "students": [stu_lo, stu_hi]},
             "grid_rules": {k: grid_rules[k] for k in grid_rules if k in ("land", "terrain_order", "terrain", "license")}}
@@ -592,6 +862,7 @@ def main():
     write_json(WEB_DATA / "alliances.json", alliances)
     write_json(WEB_DATA / "wonders.json", wonders)
     write_json(WEB_DATA / "meta.json", meta)
+    write_json(WEB_DATA / "people.json", people)
 
     # --- sanity report
     print("== UniCiv build sanity report")
@@ -625,6 +896,34 @@ def main():
     print("== wonders")
     for wid, wnd in wonders.items():
         print(f"  {wid} ({wnd['name']}): " + "; ".join(f"{by_id[m]['name']}" for m in wnd["members"]))
+    print("== v2 / zh")
+    pc = lambda n, d: f"{n}/{d} ({100 * n / max(1, d):.1f}%)"
+    print("  universities name_zh", pc(sum(1 for u in unis if u["name_zh"]), len(unis)),
+          "| desc_zh", pc(sum(1 for u in unis if u["desc_zh"]), len(unis)),
+          "| motto", pc(sum(1 for u in unis if u["motto"]), len(unis)))
+    print("  images", pc(sum(1 for u in unis if u["image"]), len(unis)), "| logo", pc(sum(1 for u in unis if u["image_kind"] == "logo"), len(unis)),
+          "| photo only", sum(1 for u in unis if u["image_kind"] == "photo"))
+    print("  countries name_zh", pc(sum(1 for c in countries.values() if c["name_zh"]), len(countries)),
+          "| civ_zh", pc(sum(1 for c in countries.values() if c["civ_zh"]), len(countries)))
+    print("  people", len(people), "| name_zh", pc(sum(1 for p in people.values() if p["name_zh"]), len(people)),
+          "| prize_zh", pc(sum(1 for p in people.values() if p["prize_zh"]), len(people)),
+          "| awards", dict(Counter(a for p in people.values() for a in p["award"])),
+          "| economics", sum(1 for p in people.values() for x in p["prizes"] if x["prize_zh"] == "诺贝尔经济学奖"))
+    print("  fields zh", pc(sum(1 for f in fields.values() if f["name_zh"] and f["district_zh"] and f["desc_zh"]), len(fields)),
+          "| lenses zh", pc(sum(1 for l in lenses if l["name_zh"] and l["description_zh"]), len(lenses)),
+          "| wonders zh", pc(sum(1 for w in wonders.values() if w["name_zh"]), len(wonders)),
+          "| alliances zh", pc(sum(1 for a in alliances.values() if a["name_zh"]), len(alliances)))
+    missing_ids = {q for u in unis for q in u["laureate_ids"]} - set(people)
+    print("  laureate_ids not in people.json:", len(missing_ids))
+    for q in ("Q16955", "Q16952", "Q13371", "Q34433", "Q7842", "Q131262", "Q49108", "Q35794", "Q15568", "Q273523"):
+        u = next((u for u in unis if u["wikidata"] == q), None)
+        if u:
+            print(f"  {u['name']} -> {u['name_zh']} | {u['desc_zh']} | motto={u['motto']} ({u['motto_lang']}) | {u['image_kind']} "
+                  f"| rank {u['rank']} country {u['rank_country']}/{u['n_country']} cites {u['rank_cites']} h {u['rank_h']} "
+                  f"| similar {[by_id[x]['name'] for x in u['similar'][:3]]}")
+    for iso in ("CN", "US", "GB", "JP", "TW", "KR", "DE"):
+        c = countries[iso]
+        print(f"  {iso} {c['name_zh']} / {c['civ_zh']}文明 ranks={c['ranks']} oa={c['oa_share']} cpw={c['cites_per_work']} districts={c['districts']}")
     print("== web/data sizes")
     tot = 0
     for p in sorted(WEB_DATA.glob("*.json")):

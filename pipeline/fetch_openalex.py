@@ -4,6 +4,8 @@ Outputs:
   data/interim/openalex.json         the top >= 3000 institutions (type:education, has lat/lng; all fetched rows),
                                       sorted by works_count desc
   data/interim/openalex_fields.json  the 26 OpenAlex fields
+  data/interim/openalex_images.json  {id: [image_thumbnail_url, image_url]} (Wikimedia Commons links OpenAlex
+                                      takes from Wikidata), fetched as a separate select so the main cached pages stay valid
 
 All HTTP goes through common.get_cached (cached under data/raw/openalex/); budget <= 60 requests.
 Source: https://api.openalex.org (CC0).
@@ -119,11 +121,40 @@ def fetch_institutions() -> tuple[list[dict], int]:
     return out, skipped
 
 
+IMAGE_SELECT = "id,image_url,image_thumbnail_url"
+
+
+def fetch_images(ids: list[str]) -> dict:
+    """{id: [thumb, url]} for our institutions: the same pages as fetch_institutions with a tiny select, then
+    any id not found there (ranking drift since the main fetch) by an openalex filter in batches of 50."""
+    out: dict = {}
+    want = set(ids)
+    n_pages = (len(ids) + 199) // 200 + 1
+    for page in range(1, n_pages + 1):
+        data = get_cached(SOURCE, f"{API}/institutions", {"filter": "type:education", "sort": "works_count:desc",
+                          "per_page": 200, "select": IMAGE_SELECT, "page": page}, budget=BUDGET)
+        for r in data.get("results") or []:
+            i = short_id(r["id"])
+            if i in want:
+                out[i] = [r.get("image_thumbnail_url"), r.get("image_url")]
+    missing = sorted(want - set(out))
+    for k in range(0, len(missing), 50):
+        chunk = missing[k:k + 50]
+        data = get_cached(SOURCE, f"{API}/institutions", {"filter": "openalex:" + "|".join(chunk),
+                          "per_page": 50, "select": IMAGE_SELECT}, budget=BUDGET)
+        for r in data.get("results") or []:
+            out[short_id(r["id"])] = [r.get("image_thumbnail_url"), r.get("image_url")]
+    return out
+
+
 def main() -> None:
     fields = fetch_fields()
     write_json(INTERIM / "openalex_fields.json", fields, compact=False)
     insts, skipped = fetch_institutions()
     write_json(INTERIM / "openalex.json", insts)
+    images = fetch_images([i["id"] for i in insts])
+    write_json(INTERIM / "openalex_images.json", images)
+    print(f"images: {sum(1 for v in images.values() if v[0] or v[1])}/{len(insts)} institutions with an OpenAlex image")
 
     countries = Counter(i["country"] for i in insts)
     print(f"fields: {len(fields)}")

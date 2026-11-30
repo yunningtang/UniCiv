@@ -1,0 +1,4 @@
+h3==4.5.1
+opencc-python-reimplemented==0.1.7
+requests==2.34.2
+shapely==2.2.0

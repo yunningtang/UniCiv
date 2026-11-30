@@ -169,3 +169,62 @@ Dark Civ-like map (deck.gl, OrthographicView or MapView, no tile server needed):
 - **"?" panel**: what everything means, every rule, and links to every data source and its license, plus caveats.
 
 Must work at 1280×800 and stay usable on a phone (panels become bottom sheets). No horizontal page scroll.
+
+## v2 additions: Chinese (zh) + more detail
+
+Language: the site is bilingual, **Chinese by default**, English via a toggle (`?lang=en`, remembered in localStorage).
+Every display string that comes from data has a `_zh` sibling; the site shows `x_zh || x` in Chinese mode, `x` in English.
+Chinese names come from Wikidata labels (fallback chain zh-cn → zh-hans → zh → zh-hant → zh-tw → zh-hk); hand-written
+Chinese text (rules, lens texts, district names, wonder names, caveats) lives in `pipeline/curated/zh.json` and is
+merged by build.py. Missing zh → fall back to English, never to machine-garbled text.
+
+### universities.json — new fields (all optional, null when unknown)
+```jsonc
+"name_zh": "清华大学", "desc_zh": "中华人民共和国北京市的公立大学", "desc_en": "public university in Beijing, China",
+"image": "https://commons.wikimedia.org/wiki/Special:FilePath/<file>?width=320",   // Wikidata P154 logo, else P18
+"motto": "自强不息，厚德载物",                     // Wikidata P1451, prefer zh, else any language; "motto_lang": "zh"
+"rank_country": 3, "n_country": 394,              // by works_adj within the country
+"rank_cites": 25, "rank_h": 30,                   // global ranks among the 3000
+"cites_per_work": 32.3,
+"oa_by_year": [[2016, 0.41], ...],                // last 10 complete years, spike years marked null
+"cites_by_year": [[2016, 400000], ...],           // citations received per year (OpenAlex counts_by_year), last 10 complete years
+"similar": ["I...", ...],                         // 6 nearest by cosine of `fields` among universities within 0.5 log10 of works_adj, other countries first-class
+"laureate_ids": ["Q937", ...]                     // all laureates (people.json keys), not capped
+```
+
+### countries.json — new fields
+```jsonc
+"name_zh": "中国", "civ_zh": "中华",              // civ_zh + "文明" is shown as 中华文明
+"top_unis": ["I...", ...],                        // top 10 by works_adj
+"fields": {"17": 0.11, ...}, "districts": [{"field": "17", "rca": 1.8}],   // works-weighted field shares, RCA vs world
+"oa_share": 0.6, "cites_per_work": 18.2,
+"founded_by_decade": [[1850, 3], ...],            // founding decade histogram of its universities
+"oldest_uni": "I...", "laureate_ids": ["Q..."],
+"ranks": {"works": 2, "cites": 2, "laureates": 5, "uni_count": 1}   // among countries
+```
+
+### New files
+- `people.json`: `{QID: {name, name_zh, award: ["nobel"...], years: {nobel: 1957}, prize_zh?: "诺贝尔物理学奖", prize: "Nobel Prize in Physics",
+  unis: [{id, rel}], image?}}` — every laureate linked to one of the 3000.
+- `wonders.json` / `alliances.json` / `fields.json`: add `name_zh`, `rule_zh`, `district_zh`, `desc_zh` (fields: one-sentence explanation).
+- `meta.json`: every lens gets `name_zh`, `description_zh`; `rules_zh`, `caveats_zh`, sources get `used_for_zh`; `glossary` list
+  `[{term, term_zh, text, text_zh}]` explaining every metric (works, citations, h-index, i10, 2-yr mean citedness, OA share,
+  growth, RCA, district, tier, yields, territory, spike years, founding-date caveats).
+
+### More wonders (each with a stated rule)
+most-cited (top 10 by cites), highest-impact (cites_per_work, works ≥ 20 000), largest-student-body (top 10 students),
+rising-stars (founded ≥ 1990, top 10 by works_adj), plus the existing ones.
+
+### More lenses
+Citation impact (cites_per_work), h-index, Endowment, Alliance membership (colour by alliance), University age (years).
+
+### Site additions
+- Top bar: language toggle 中/EN; views: 地图 · 伟人堂 (people list with filters by award / decade / country, click → city) ·
+  奇观 (all wonders with members and rules) · 联盟 (alliance comparison table; selecting one highlights members on the map) · 探索器.
+- City panel: logo, zh description, motto; global rank / country rank / citation rank; yields with tooltips;
+  all 26 fields as a sorted horizontal bar chart vs world share; trend charts (works, OA %, citations per year);
+  full laureate list; similar universities (clickable); alliances; wonders; inline advisor remarks.
+- Civ panel: ranks among countries; World Bank figures vs world median; top-10 table; field strength bars;
+  founding-decade histogram; laureate list; oldest and capital; alliances present.
+- Advisors give 3–5 remarks each, in the current language.
+- Help ("?"): full Chinese/English guide — how Civ concepts map to data, glossary, every rule, sources with links/licenses, caveats.

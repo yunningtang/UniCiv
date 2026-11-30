@@ -50,7 +50,7 @@ Data was retrieved on 2026-11-29.
 
 ## Running it
 
-Pipeline (Python 3.12 venv with `requests`, `h3` 4.x and `shapely` 2.x):
+Pipeline (Python 3.12 venv; `pip install -r requirements.txt` for `requests`, `h3` 4.x, `shapely` 2.x and `opencc-python-reimplemented`, which converts traditional Wikidata labels to simplified Chinese):
 
 ```
 .venv/Scripts/python pipeline/run_all.py

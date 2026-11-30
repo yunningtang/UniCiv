@@ -5,7 +5,8 @@ Reads data/interim/openalex.json (for Wikidata QIDs) and queries the Wikidata SP
   religion (P140, normalized), English label, and laureates (Nobel / Turing / Fields winners whose
   P69 educated-at or P108 employer is one of our universities).
 
-Writes data/interim/wikidata.json keyed by QID. All responses are cached under data/raw/wikidata/.
+Writes data/interim/wikidata.json keyed by QID, and data/interim/laureates.json (every laureate linked to one
+of our universities, with the specific prize items and years). All responses are cached under data/raw/wikidata/.
 """
 from __future__ import annotations
 
@@ -203,6 +204,10 @@ def fetch_props(qids: list[str]) -> dict:
 # ---- laureates ----------------------------------------------------------------------------
 PRIZE_QUERY = """SELECT DISTINCT ?prize WHERE { ?prize (wdt:P31|wdt:P279)/wdt:P279* wd:Q7191 . }"""
 OTHER_PRIZES = {"turing": ["Q185667"], "fields": ["Q28835"]}
+# The Sveriges Riksbank Prize in Economic Sciences in Memory of Alfred Nobel is not a subclass of Q7191 on
+# Wikidata; it is counted as award "nobel" (as is common), queried as its own group so the cached
+# queries of the other groups stay valid. Stated in the caveats.
+ECON_PRIZE = "Q47170"
 
 # award statements (year qualifier) + English name; kept separate from the org join to stay fast
 AWARDEE_QUERY = """SELECT DISTINCT ?person ?name ?prize ?t WHERE {{
@@ -236,9 +241,11 @@ PARENT_QUERY = """SELECT ?org ?parent WHERE {{
 def fetch_laureates(our: set[str], our_main: set[str] | None = None) -> tuple[dict, dict]:
     people = {}  # (pid) -> {name, awards: {(award, prize): year}, orgs: {org: set(rel)}}
     prizes = {"nobel": sorted(short_id(r["prize"]) for r in sparql(PRIZE_QUERY))}
-    prizes.update(OTHER_PRIZES)
     print(f"  Nobel prize items (P31/P279* Q7191): {len(prizes['nobel'])}", flush=True)
-    for award, plist in prizes.items():
+    groups = [("nobel", prizes["nobel"])] + list(OTHER_PRIZES.items())
+    if ECON_PRIZE not in prizes["nobel"]:
+        groups.append(("nobel", [ECON_PRIZE]))
+    for award, plist in groups:
         values = " ".join("wd:" + q for q in plist)
         rows = sparql(AWARDEE_QUERY.format(values=values))
         for r in rows:
@@ -255,7 +262,7 @@ def fetch_laureates(our: set[str], our_main: set[str] | None = None) -> tuple[di
             pid = short_id(r["person"])
             if pid in people:
                 people[pid]["orgs"][short_id(r["org"])].add(r["rel"])
-        print(f"  laureates {award}: {len({short_id(r['person']) for r in rows})} people, "
+        print(f"  laureates {award} ({len(plist)} prize items): {len({short_id(r['person']) for r in rows})} people, "
               f"{len(orows)} educated-at/employer links", flush=True)
     unnamed = sorted(pid for pid, p in people.items() if p["name"] == pid)
     for i in range(0, len(unnamed), BATCH):
@@ -304,8 +311,16 @@ def fetch_laureates(our: set[str], our_main: set[str] | None = None) -> tuple[di
     for q, d in per_uni.items():
         lst = sorted(d.values(), key=lambda e: (-(e["year"] or 0), e["name"]))
         out[q] = lst
-    stats = {"people": len(people), "parent_mapped_orgs": len(parent)}
-    return out, stats
+    # every linked laureate with the specific prize items: {pid: {name, awards: [[award, prize, year]], unis: {qid: rel}}}
+    linked = {}
+    for q, d in per_uni.items():
+        for (pid, _award), e in d.items():
+            p = people[pid]
+            ent = linked.setdefault(pid, {"name": p["name"], "awards": sorted(
+                ([a, pr, y] for (a, pr), y in p["awards"].items()), key=lambda x: (x[2] or 0, x[1])), "unis": {}})
+            ent["unis"][q] = e["rel"]
+    stats = {"people": len(people), "linked_people": len(linked), "parent_mapped_orgs": len(parent)}
+    return out, stats, linked
 
 
 def main():
@@ -328,7 +343,8 @@ def main():
     props = fetch_props(main_q)
     if spare_q:
         props.update(fetch_props(spare_q))
-    laureates, lstats = fetch_laureates(our, set(main_q))
+    laureates, lstats, linked = fetch_laureates(our, set(main_q))
+    write_json(INTERIM / "laureates.json", linked)
 
     result = {}
     for q in qids:

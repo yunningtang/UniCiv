@@ -6,6 +6,9 @@ export const state = {
   hover: null,      // university id hovered on map / explorer
   playing: false,
   zoomBucket: 0,
+  lang: 'zh',       // mirrors i18n.lang; changing it re-renders everything
+  view: 'map',      // 'map' | 'people' | 'wonders' | 'alliances'
+  group: null,      // {kind:'alliance'|'wonder', id, ids:Set, label} highlighted on the map
 };
 
 const listeners = new Set();
